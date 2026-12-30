@@ -110,8 +110,8 @@ const encadre=(titre,couleur,contenu)=>`<div class="c e" style="--k:var(--${coul
 const melange=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const jour=(n=0)=>new Date(Date.now()-n*864e5).toLocaleDateString('sv');
 const vide=()=>({xp:0,q:{},min:{},f:{},casEnCours:null,historique:[]});
-let C=[],S=vide(),moi={},prete=false,file=Promise.resolve(),attente;
-try{moi=JSON.parse(localStorage.moi)||{}}catch(e){}
+let C=[],S=vide(),moi={},prete=false,file=Promise.resolve(),attente,authMode='connexion';
+try{const sauvegarde=JSON.parse(localStorage.getItem('moi')||'null');moi=sauvegarde&&typeof sauvegarde==='object'?{prenom:String(sauvegarde.prenom||'').trim().toLowerCase(),mdp:String(sauvegarde.mdp||'')}:{}}catch(e){moi={}}
 async function api(action,o={}){
  const r=await fetch('/api/app',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...moi,...o})});
  const d=await r.json().catch(()=>({erreur:'Le serveur ne répond pas'}));
@@ -133,22 +133,46 @@ async function charger(){
  prete=true;majNavigation();
 }
 function login(msg=''){
- setActive('');
- show(`<section class="article"><span class="badge">Espace de révision</span><h1>Réviser le BTS SP3S, avec méthode.</h1><p style="color:var(--muted)">Retrouve tes cours, entraîne-toi avec les QCM et avance à ton rythme.</p><div class="c"><label for="co"><strong>Code d’accès</strong></label><input id="co" type="password" autocomplete="current-password" placeholder="Saisis ton code d’accès"><button class="p q" onclick="entrer()">Accéder à mon espace</button><p class="small" id="loginMsg">${H(msg)}</p><div style="text-align:right"><button class="quiet" onclick="changerProfil()">Changer de profil</button></div></div></section>`);
- $('co').addEventListener('keydown',e=>{if(e.key==='Enter')entrer()});
+ setActive('');authMode='connexion';afficherAuth(msg);
 }
-function changerProfil(){
- const actuel=moi.prenom||'etudiant',nom=prompt('Identifiant de profil (facultatif)',actuel);
- if(nom===null)return;
- moi.prenom=(nom.trim().toLowerCase()||'etudiant');
- if(moi.code)localStorage.moi=JSON.stringify(moi);
- if(prete)accueil();else login();
+function afficherAuth(msg=''){
+ const connexion=authMode==='connexion';
+ show(`<section class="article"><span class="badge">Espace de révision</span><h1>Réviser le BTS SP3S, avec méthode.</h1><p style="color:var(--muted)">Retrouve tes cours, entraîne-toi avec les QCM et avance à ton rythme.</p>
+ <div class="c">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px" role="tablist" aria-label="Authentification">
+   <button type="button" class="${connexion?'p':''}" role="tab" aria-selected="${connexion}" onclick="authMode='connexion';afficherAuth()">Se connecter</button>
+   <button type="button" class="${!connexion?'p':''}" role="tab" aria-selected="${!connexion}" onclick="authMode='inscription';afficherAuth()">Créer un compte</button>
+  </div>
+  ${connexion?`<form onsubmit="event.preventDefault();entrer()">
+   <label for="identifiant"><strong>Identifiant</strong></label><input id="identifiant" name="prenom" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${H(moi.prenom||'')}" placeholder="Ton identifiant">
+   <label for="mdp"><strong>Mot de passe personnel</strong></label><input id="mdp" name="mdp" type="password" autocomplete="current-password" required placeholder="Ton mot de passe personnel">
+   <button class="p q" type="submit">Se connecter</button>
+  </form>`:`<form onsubmit="event.preventDefault();inscrire()">
+   <label for="nouvelIdentifiant"><strong>Choisir un identifiant</strong></label><input id="nouvelIdentifiant" name="prenom" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="Choisis ton identifiant">
+   <label for="nouveauMdp"><strong>Créer un mot de passe</strong></label><input id="nouveauMdp" name="mdp" type="password" autocomplete="new-password" required placeholder="Choisis ton mot de passe">
+   <label for="codeClasse"><strong>Code d'accès de la classe</strong></label><input id="codeClasse" name="code" type="password" autocomplete="off" required placeholder="Saisis le code fourni par la classe">
+   <button class="p q" type="submit">Créer mon espace</button>
+  </form>`}
+  <p class="small" id="loginMsg" role="status">${H(msg)}</p>
+ </div></section>`);
 }
 async function entrer(){
- const code=$('co').value;
- if(!code.trim()){$('loginMsg').textContent='Saisis ton code d’accès pour continuer.';return}
- moi={prenom:moi.prenom||'etudiant',code};
- try{await charger();localStorage.moi=JSON.stringify(moi);accueil()}catch(e){$('loginMsg').textContent=e.message}
+ const prenom=$('identifiant').value.trim().toLowerCase(),mdp=$('mdp').value;
+ if(!prenom||!mdp){$('loginMsg').textContent='Renseigne ton identifiant et ton mot de passe personnel.';return}
+ moi={prenom,mdp};
+ const b=document.querySelector('form button[type="submit"]');if(b){b.disabled=true;b.textContent='Connexion…'}
+ try{await charger();localStorage.setItem('moi',JSON.stringify(moi));accueil()}
+ catch(e){moi={};$('loginMsg').textContent=e.message;if(b){b.disabled=false;b.textContent='Se connecter'}}
+}
+async function inscrire(){
+ const prenom=$('nouvelIdentifiant').value.trim().toLowerCase(),mdp=$('nouveauMdp').value,code=$('codeClasse').value;
+ if(!prenom||!mdp||!code){$('loginMsg').textContent='Complète les trois champs pour créer ton espace.';return}
+ const b=document.querySelector('form button[type="submit"]');if(b){b.disabled=true;b.textContent='Création en cours…'}
+ try{
+  await api('inscrire',{prenom,mdp,code});
+  moi={prenom,mdp};localStorage.setItem('moi',JSON.stringify(moi));
+  await charger();accueil();
+ }catch(e){$('loginMsg').textContent=e.message;if(b){b.disabled=false;b.textContent='Créer mon espace'}}
 }
 function sortir(){localStorage.removeItem('moi');moi={};prete=false;login()}
 function setActive(tab){document.querySelectorAll('nav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab))}
@@ -170,7 +194,7 @@ function accueil(){
  <div class="c"><h3>Accès rapide</h3><div class="actions"><button class="p" onclick="flash('3')">Réviser les flashcards · Bloc 3</button><button onclick="quiz('3')">S’entraîner au QCM · Bloc 3</button><button onclick="cas()">Travailler un cas pratique</button></div></div>
  <div class="c"><h3>Activité des 7 derniers jours</h3>${[6,5,4,3,2,1,0].map(n=>{const v=S.min[jour(n)]||0;return`<div class="topline"><small>${jour(n).slice(5)}</small><small>${v} min</small></div>${barre(v,60)}`}).join('')}</div>
  <div class="c"><h3>Points à renforcer</h3>${faibles.map(x=>`<p>${H(x.k)} · ${H(SB[x.k])} <strong>${x.p} %</strong></p>${barre(x.p,100)}`).join('')||'<p class="small">Réalise quelques QCM pour identifier tes points forts et les notions à retravailler.</p>'}</div>
- <button class="quiet" onclick="sortir()">Se déconnecter</button>`);
+ <button class="quiet" onclick="sortir()">Déconnexion</button>`);
  majNavigation();
 }
 function cours(){
@@ -305,7 +329,7 @@ async function corriger(b){
  catch(e){alert(e.message)}
  b.disabled=false;b.textContent='Corriger ma réponse';
 }
-if(moi.code)charger().then(accueil,e=>login(e.message));else login();
+if(moi.prenom&&moi.mdp)charger().then(accueil,e=>{moi={};localStorage.removeItem('moi');login(e.message)});else login();
 </script>
 </body>
 </html>
