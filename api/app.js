@@ -34,30 +34,42 @@ module.exports = async (req, res) => {
   try {
     const qui = 'suivi?prenom=eq.' + encodeURIComponent(b.prenom || '');
     let out = { ok: true };
-    if (b.action === 'charger') out = { cours: await base('cours?select=*&order=sous_bloc,cree&limit=1000'), suivi: (await base(qui))[0]?.data };
-    else if (b.action === 'suivi') await base('suivi', 'POST', { prenom: b.prenom, data: b.data }, 'resolution=merge-duplicates');
-    else if (b.action === 'supprimer') {
+    if (b.action === 'charger') {
+      out = { cours: await base('cours?select=*&order=sous_bloc,cree&limit=1000'), suivi: (await base(qui))[0]?.data };
+    } else if (b.action === 'suivi') {
+      await base('suivi', 'POST', { prenom: b.prenom, data: b.data }, 'resolution=merge-duplicates');
+    } else if (b.action === 'supprimer') {
       if (!admin) return res.status(403).json({ erreur: 'Suppression réservée au propriétaire' });
       await base('cours?id=eq.' + Number(b.id), 'DELETE');
     } else if (b.action === 'ajouter') {
-      const fiche = await ia(`Étudiant en BTS SP3S. À partir de ce cours uniquement, sans rien inventer, réponds en JSON :
-{"resume":[""],"retenir":[""],"notions":[{"terme":"","definition":""}],"qcm":[{"question":"","choix":["","","",""],"bonne":0,"explication":""}]}
-10 questions, "bonne" = position 0 à 3.
+      const texteSource = String(b.texte).slice(0, 60000);
+      const gen = await ia(`Tu es un professeur expert en BTS SP3S. À partir de ce cours uniquement (sans rien inventer), crée une fiche de révision complète, très détaillée, pédagogique et structurée en JSON :
+{
+  "introduction": "Paragraphe clair présentant l'enjeu global du chapitre",
+  "chapitres": [{"titre": "Titre de la partie", "contenu": "Explication détaillée et complète en 4 à 6 phrases avec mots-clés", "points_cles": ["Point précis 1", "Point précis 2"]}],
+  "retenir": ["Règle ou principe fondamental 1", "Règle 2", "Règle 3"],
+  "pieges": ["Erreur fréquente à l'examen 1", "Confusion classique 2"],
+  "exemple_sp3s": "Mise en situation concrète dans une structure sanitaire ou sociale (CCAS, CPAM, EHPAD, association...)",
+  "notions": [{"terme": "Concept ou sigle", "definition": "Définition complète et précise"}],
+  "qcm": [{"question": "Question précise niveau BTS", "choix": ["Option A", "Option B", "Option C", "Option D"], "bonne": 0, "explication": "Justification détaillée de la bonne réponse"}]
+}
+Génère 3 à 5 chapitres bien développés, au moins 8 notions clés et 10 questions de QCM ("bonne" = index 0 à 3).
 COURS :
-${String(b.texte).slice(0, 60000)}`);
+${texteSource}`);
+      const fiche = { ...gen, fichier_nom: b.titre, texte_source: texteSource };
       await base('cours', 'POST', { sous_bloc: b.sous_bloc, titre: b.titre, fiche });
     } else if (b.action === 'cas') {
-      out = await ia(`Crée un cas pratique d'entraînement BTS SP3S, ${b.bloc == 3 ? 'bloc 3 (politique de la structure et territoire) avec une note argumentée à rédiger' : 'bloc 4 (gestion), réponses trouvables dans les annexes'}. Appuie-toi sur les notions fournies. Les chiffres des annexes sont fictifs.
-3 à 4 annexes dont au moins 2 avec un graphique. JSON :
-{"contexte":"","annexes":[{"titre":"","texte":"","graphique":{"labels":[""],"valeurs":[0]}}],"consigne":""}
+      out = await ia(`Crée un cas pratique complet d'entraînement niveau examen BTS SP3S, ${b.bloc == 3 ? 'bloc 3 (politique de la structure et territoire) avec une note argumentée structurée à rédiger' : 'bloc 4 (gestion), avec calculs ou analyses trouvables dans les annexes'}. Appuie-toi sur les cours et notions fournis. Les chiffres des annexes sont fictifs mais réalistes.
+3 à 4 annexes détaillées dont au moins 2 avec un graphique chiffré. JSON :
+{"titre":"Titre professionnel du cas","contexte":"Présentation détaillée de la structure et de la situation (5-6 lignes)","annexes":[{"titre":"","texte":"","graphique":{"labels":[""],"valeurs":[0]}}],"consigne":"Consigne précise et méthodologique"}
 ("graphique" : null si l'annexe n'en a pas)
-NOTIONS :
-${String(b.notions).slice(0, 20000)}`, 'gemini-3.5-flash');
+COURS ET NOTIONS MÉMORISÉS :
+${String(b.notions).slice(0, 25000)}`, 'gemini-3.5-flash');
     } else if (b.action === 'corriger') {
-      out = await ia(`Corrige cette réponse d'un étudiant de BTS SP3S, avec bienveillance et exigence. N'invente aucune donnée. JSON :
-{"reussi":[""],"manque":[""],"notions":[""],"structure":"conseil de rédaction","modele":"plan de réponse attendu"}
+      out = await ia(`Corrige cette copie d'un étudiant de BTS SP3S, avec bienveillance, précision et exigence d'examen. N'invente aucune donnée absente du sujet. JSON :
+{"note_estimee":"Ex: 14/20","reussi":["Point fort 1"],"manque":["Élément oublié 1"],"notions":["Notion SP3S à mobiliser"],"structure":"Conseils détaillés sur la méthodologie et la rédaction","modele":"Proposition complète et rédigée de corrigé type"}
 SUJET : ${JSON.stringify(b.sujet)}
-RÉPONSE : ${String(b.reponse).slice(0, 15000)}`, 'gemini-3.5-flash');
+RÉPONSE DE L'ÉTUDIANT : ${String(b.reponse).slice(0, 15000)}`, 'gemini-3.5-flash');
     }
     res.json(out);
   } catch (e) {
