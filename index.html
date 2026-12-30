@@ -108,9 +108,9 @@ details[open] summary{color:var(--primary);margin-bottom:10px}
 @keyframes pop{from{opacity:0;transform:scale(.95)}60%{transform:scale(1.015)}to{opacity:1;transform:none}}
 @keyframes halo{from{opacity:.8;transform:scale(.97)}to{opacity:0;transform:scale(1.04)}}
 /* Navigation */
-nav{position:fixed;z-index:20;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,760px);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+nav{position:fixed;z-index:20;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,760px);display:grid;grid-template-columns:repeat(6,1fr);padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .nav-track{position:absolute;left:12px;right:12px;top:8px;bottom:calc(8px + env(safe-area-inset-bottom));pointer-events:none}
-.nav-indicator{display:block;width:20%;height:100%;border-radius:14px;background:var(--primary-soft);opacity:0;transition:transform .4s var(--ease-out),opacity .2s}
+.nav-indicator{display:block;width:16.666%;height:100%;border-radius:14px;background:var(--primary-soft);opacity:0;transition:transform .4s var(--ease-out),opacity .2s}
 nav button{position:relative;min-width:0;min-height:56px;padding:6px 2px;border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600}
 nav button:hover:not(:disabled){background:transparent}
 nav button.active{color:var(--primary)}
@@ -134,6 +134,34 @@ nav button svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.6;fill:
 .notion[open] summary:after{transform:rotate(45deg)}
 .notion p{margin:0;padding:0 18px 18px 66px;line-height:1.8;animation:deplie .4s var(--ease-out)}
 @keyframes deplie{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+/* Menus QCM et cartes */
+.menu{padding:0;overflow:hidden;border-left:5px solid var(--k)}
+.menu summary{display:flex;align-items:center;gap:12px;padding:16px;list-style:none}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary b{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;color:var(--k);background:color-mix(in srgb,var(--k) 15%,var(--surface))}
+.menu summary span{flex:1}
+.menu summary:after{content:"⌄";color:var(--k);font-size:1.4rem;transition:transform .35s var(--ease-out)}
+.menu[open] summary:after{transform:rotate(180deg)}
+.menu[open] summary{color:var(--ink);margin:0}
+.menu>div{padding:0 12px 12px}
+.choix{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.choix small{white-space:nowrap}
+.choix.vide{opacity:.6}
+.menu[open] .choix{animation:deplie .4s var(--ease-out) both;animation-delay:calc(var(--i)*50ms)}
+.r{animation:deplie .4s var(--ease-out) both}
+.r:nth-of-type(2){animation-delay:.07s}.r:nth-of-type(3){animation-delay:.14s}.r:nth-of-type(4){animation-delay:.21s}
+.r.ok{animation:pop .5s var(--ease-out)}.r.ko{animation:secoue .4s}
+@keyframes secoue{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.vide-etat{text-align:center}
+.chrono{font:800 2.6rem "Plus Jakarta Sans",sans-serif;font-variant-numeric:tabular-nums;color:var(--primary)}
+.chrono.urgent{color:var(--danger)}
+.centre{width:fit-content;max-width:100%;margin:0 auto 14px;padding:12px 18px;border-radius:99px;background:var(--primary-soft);color:var(--primary);font-weight:700;text-align:center}
+.branches{border-left:3px solid var(--line);margin-left:8px;padding-left:18px;display:grid;gap:10px}
+.branches details{position:relative;border:1px solid var(--n);border-radius:14px;padding:10px 14px;background:color-mix(in srgb,var(--n) 9%,var(--surface));animation:deplie .5s var(--ease-out) both;animation-delay:calc(var(--i)*90ms)}
+.branches details:before{content:"";position:absolute;left:-19px;top:22px;width:18px;height:3px;background:var(--n)}
+.branches summary{color:var(--n)}
+.bulle.moi{margin-left:14%;background:var(--primary-soft)}
+.bulle.ia{margin-right:8%}
 </style>
 </head>
 <body>
@@ -144,6 +172,7 @@ nav button svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.6;fill:
  <button data-tab="cours" onclick="cours()"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h7"/></svg><span>Cours</span></button>
  <button data-tab="quiz" onclick="choix('quiz')"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></svg><span>QCM</span></button>
  <button data-tab="flash" onclick="choix('flash')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M7 9h2M7 13h2M15 9h2M15 13h2"/></svg><span>Cartes</span></button>
+ <button data-tab="ia" onclick="assistant()"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>IA</span></button>
  <button data-tab="cas" onclick="cas()"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Cas</span><i class="dot" id="casDot" hidden></i></button>
 </nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -159,7 +188,7 @@ const calme=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* Présentation et mouvement */
 let revealObserver=null;
-const show=h=>{$('m').innerHTML=h;scrollTo({top:0,behavior:'instant'});enhanceView()};
+const show=h=>{quitter();$('m').innerHTML=h;scrollTo({top:0,behavior:'instant'});enhanceView()};
 function animer(el){
  el.querySelectorAll('.piste div').forEach(d=>{const w=d.dataset.w;if(w!==undefined)requestAnimationFrame(()=>d.style.width=w)});
  el.querySelectorAll('.compte').forEach(animateNumber);
@@ -200,7 +229,7 @@ const barre=(v,total)=>`<div class="piste"><div style="width:${total?Math.min(10
 const encadre=(titre,couleur,contenu)=>`<div class="c e" style="--k:var(--${couleur})"><h3>${titre}</h3>${contenu}</div>`;
 const melange=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const jour=(n=0)=>new Date(Date.now()-n*864e5).toLocaleDateString('sv');
-const vide=()=>({xp:0,q:{},min:{},f:{},casEnCours:null,historique:[]});
+const vide=()=>({xp:0,q:{},min:{},f:{},rev:{},casEnCours:null,historique:[]});
 let C=[],S=vide(),moi={},prete=false,file=Promise.resolve(),attente,authMode='connexion';
 try{const sauvegarde=JSON.parse(localStorage.getItem('moi')||'null');moi=sauvegarde&&typeof sauvegarde==='object'?{prenom:String(sauvegarde.prenom||'').trim().toLowerCase(),mdp:String(sauvegarde.mdp||'')}:{}}catch(e){moi={}}
 async function api(action,o={}){
@@ -219,7 +248,7 @@ const cleLocale=()=>'cas_'+moi.prenom;
 function garderLocal(){try{localStorage.setItem(cleLocale(),JSON.stringify(S.casEnCours))}catch(e){}}
 async function charger(){
  const d=await api('charger');
- C=d.cours;S={...vide(),...d.suivi};
+ C=d.cours;admin=!!d.admin;S={...vide(),...d.suivi};
  try{const l=JSON.parse(localStorage.getItem(cleLocale()));if(l&&l.maj>(S.casEnCours?.maj||0)){S.casEnCours=l;sync()}}catch(e){}
  prete=true;majNavigation();
 }
@@ -263,11 +292,11 @@ async function inscrire(){
   await charger();accueil();
  }catch(e){$('loginMsg').textContent=e.message;if(b){b.disabled=false;b.textContent='Créer mon espace'}}
 }
-function sortir(){localStorage.removeItem('moi');moi={};prete=false;S=vide();C=[];majNavigation();login()}
+function sortir(){discussion=[];localStorage.removeItem('moi');moi={};prete=false;S=vide();C=[];majNavigation();login()}
 function changerProfil(){if(confirm('Te déconnecter pour changer de profil ?'))sortir()}
 function setActive(tab){
  document.querySelectorAll('nav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
- const i=['accueil','cours','quiz','flash','cas'].indexOf(tab),el=$('navIndicator');
+ const i=['accueil','cours','quiz','flash','ia','cas'].indexOf(tab),el=$('navIndicator');
  el.style.opacity=i<0?'0':'1';if(i>=0)el.style.transform=`translateX(${i*100}%)`;
 }
 function majNavigation(){const k=S.casEnCours;$('casDot').hidden=!(k&&!k.correction)}
@@ -285,6 +314,7 @@ function accueil(){
  show(`<div class="topline"><span class="badge">Tableau de bord</span><button class="quiet" onclick="changerProfil()">Profil · ${H(moi.prenom)}</button></div><h1>Bonjour ${H(moi.prenom)}.</h1>${bandeau()}
  <div class="bento"><div class="c wide hero"><div class="ring-wrap"><svg class="ring" viewBox="0 0 100 100" role="img" aria-label="${min} minutes sur 60"><circle class="track" cx="50" cy="50" r="44"/><circle class="value" cx="50" cy="50" r="44" style="stroke-dashoffset:${circ}" data-offset="${offset}"/></svg><div class="ring-copy"><span>Objectif quotidien</span><strong class="compte">${min} / 60 min</strong><span>${min>=60?'Objectif atteint. Bravo !':'Chaque session te rapproche de ton objectif.'}</span></div></div></div>
  <div class="stat-grid"><div class="stat"><strong class="compte">${S.xp}</strong><span>Points XP</span></div><div class="stat"><strong class="compte">${memorisees}</strong><span>Notions maîtrisées</span></div></div>
+ <div class="c wide e" style="--k:var(--warning)"><h3>À revoir aujourd’hui</h3><p>${dus('qcm','q:').length} question(s) et ${dus('notions','f:').length} carte(s)</p><button class="p" onclick="revoirQuiz()">Revoir les questions</button> <button onclick="revoirCartes()">Revoir les cartes</button></div>
  <div class="c"><h3>Accès rapide</h3><div class="actions"><button class="p" onclick="flash('3')">Flashcards · Bloc 3</button><button onclick="quiz('3')">QCM · Bloc 3</button><button onclick="cas()">Travailler un cas pratique</button></div></div>
  <div class="c"><h3>Les 7 derniers jours</h3>${[6,5,4,3,2,1,0].map(n=>{const v=S.min[jour(n)]||0;return`<div class="topline"><small>${jour(n).slice(5)}</small><small class="compte">${v} min</small></div>${barre(v,60)}`}).join('')}</div>
  <div class="c wide"><h3>Points à renforcer</h3>${faibles.map(x=>`<p>${H(x.k)} · ${H(SB[x.k])} <strong class="compte">${x.p} %</strong></p>${barre(x.p,100)}`).join('')||'<p class="small">Réalise quelques QCM pour voir les notions à retravailler.</p>'}</div>
@@ -294,8 +324,8 @@ function accueil(){
 const marque=f=>!f?.a_texte&&!f?.texte_source?'Fiche disponible':/\.pdf$/i.test(f.fichier_nom||'')?'PDF mémorisé':'Texte mémorisé';
 function cours(){
  setActive('cours');if(!prete)return login();
- show(`<span class="badge">Bibliothèque</span><h1>Mes cours</h1><div class="c"><label for="sb"><strong>Bloc / matière</strong></label><select id="sb">${Object.entries(SB).map(([k,v])=>`<option value="${k}">${k.includes('.')?k+' ':''}${v}</option>`).join('')}</select><label for="fi"><strong>Importer des documents</strong></label><input id="fi" type="file" multiple accept=".pdf,.docx,.zip,.txt"><textarea id="tx" rows="3" placeholder="Ou colle ton texte ici"></textarea><button class="p" onclick="ajouter(this)">Créer les fiches</button><p id="etat" class="small"></p></div>`+
- `<div class="course-grid">`+C.map((c,i)=>`<div class="c course-card" style="${teinte(c.sous_bloc)}"><span class="badge">${H(c.sous_bloc)} · ${H(SB[c.sous_bloc]||'')}</span><h3>${H(c.titre)}</h3><span class="pdf-mark">${marque(c.fiche)}</span><div class="course-actions"><button class="p" onclick="fiche(${i})">Ouvrir la fiche</button><button onclick="suppr(${c.id})">Supprimer</button></div></div>`).join('')+`</div>`);
+ show(`<span class="badge">Bibliothèque</span><h1>Mes cours</h1><div class="c"><label for="sb"><strong>Bloc / matière</strong></label><select id="sb">${Object.entries(SB).map(([k,v])=>`<option value="${k}">${k.includes('.')?k+' ':''}${v}</option>`).join('')}</select><label for="fi"><strong>Importer des documents</strong></label><input id="fi" type="file" multiple accept=".pdf,.docx,.zip,.txt"><textarea id="tx" rows="3" placeholder="Ou colle ton texte ici"></textarea><label for="consigne"><strong>Ce qu’on doit travailler</strong></label><textarea id="consigne" rows="2" style="min-height:70px" placeholder="Ex. : texte d’anglais à présenter à l’oral, vocabulaire et questions possibles"></textarea><label for="vis"><strong>Qui peut voir ?</strong></label><select id="vis"><option value="">Choisir</option><option value="prive">Privé : seulement moi</option><option value="public">Public : toute la classe</option></select><button class="p" onclick="ajouter(this)">Créer les fiches</button><p id="etat" class="small"></p></div>`+
+ `<div class="course-grid">`+C.map((c,i)=>`<div class="c course-card" style="${teinte(c.sous_bloc)}"><span class="badge">${H(c.sous_bloc)} · ${H(SB[c.sous_bloc]||'')}</span><h3>${H(c.titre)}</h3><span class="pdf-mark">${marque(c.fiche)} · ${c.fiche.prive?'Privé':'Public'}</span><div class="course-actions"><button class="p" onclick="fiche(${i})">Ouvrir la fiche</button>${admin||(c.fiche.prive&&c.fiche.auteur===moi.prenom)?`<button onclick="suppr(${c.id})">Supprimer</button>`:''}</div></div>`).join('')+`</div>`);
 }
 async function lire(nom,buf){
  const ext=nom.split('.').pop().toLowerCase();
@@ -309,6 +339,8 @@ async function lire(nom,buf){
 }
 async function ajouter(b){
  const docs=[],rates=[],sous_bloc=$('sb').value,etat=$('etat'),colle=$('tx').value,fichiers=[...$('fi').files];
+ const consigne=$('consigne').value,vis=$('vis').value;
+ if(!vis)return alert('Choisis privé ou public avant de créer les fiches.');
  b.disabled=true;if(colle.trim())docs.push(['Texte du '+jour(),async()=>colle]);
  for(const f of fichiers){
   if(!/\.zip$/i.test(f.name)){docs.push([f.name,async()=>lire(f.name,await f.arrayBuffer())]);continue}
@@ -316,7 +348,7 @@ async function ajouter(b){
  }
  for(const[i,[titre,get]]of docs.entries()){
   etat.textContent=`Document ${i+1} sur ${docs.length} : ${titre}`;
-  try{const texte=await get();if(texte.trim().length<100)throw new Error('aucun texte lisible (scan ?)');await api('ajouter',{sous_bloc,titre,texte:texte.slice(0,60000)});if(texte.length>60000)rates.push(titre+' : trop long, seul le début est gardé')}
+  try{const texte=await get();if(texte.trim().length<100)throw new Error('aucun texte lisible (scan ?)');await api('ajouter',{sous_bloc,titre,consigne,prive:vis==='prive',texte:texte.slice(0,60000)});if(texte.length>60000)rates.push(titre+' : trop long, seul le début est gardé')}
   catch(e){rates.push(titre+' : '+e.message)}
  }
  if(rates.length)alert(rates.join('\n'));
@@ -326,6 +358,8 @@ function fiche(i){
  setActive('cours');const c=C[i],f=c.fiche,ch=f.chapitres||[];
  show(`<article class="article" style="${teinte(c.sous_bloc)}"><span class="badge">${H(c.sous_bloc)} · ${H(SB[c.sous_bloc]||'')}</span><h1>${H(c.titre)}</h1>`+
  (f.introduction?`<div class="c">${H(f.introduction)}</div>`:'')+
+ (c.sous_bloc==='AN'&&f.a_texte?`<div class="c"><h3>Écouter le texte</h3><button class="p" id="play" onclick="ecouter()" disabled>Chargement…</button> <button onclick="speechSynthesis.cancel()">Arrêter</button></div>`:'')+
+ carteMentale(c)+
  (f.resume?encadre('Synthèse du cours','primary',liste(f.resume)):'')+
  (ch.length?`<div class="c"><h3>Sommaire du cours</h3><ol>${ch.map((x,n)=>`<li><a href="#chap-${n}" style="color:var(--primary)">${H(x.titre)}</a></li>`).join('')}</ol></div>`:'')+
  ch.map((x,n)=>`<section class="chapter" id="chap-${n}"><span class="badge">Chapitre ${n+1}</span><h2>${H(x.titre)}</h2><p>${H(x.contenu)}</p>${liste(x.points_cles)}</section>`).join('')+
@@ -334,14 +368,20 @@ function fiche(i){
  (f.exemple_sp3s?encadre('Exemple SP3S','primary',`<p>${H(f.exemple_sp3s)}</p>`):'')+
  ((f.notions||[]).length?`<div class="topline"><h2>Notions clés (${f.notions.length})</h2><button class="quiet" onclick="toutOuvrir(this)">Tout ouvrir</button></div><div class="notions">${f.notions.map((n,j)=>`<details class="c notion"><summary><b>${j+1}</b><span>${H(n.terme)}</span></summary><p>${H(n.definition)}</p></details>`).join('')}</div>`:'')+
  (f.a_texte?`<button class="q" onclick="texte(${c.id},this)">Lire le texte intégral de ${H(f.fichier_nom||c.titre)}</button><div id="src"></div>`:'<p class="small">Cours ancien : ajoute à nouveau le fichier pour mémoriser son texte.</p>')+'</article>');
+ if(c.sous_bloc==='AN'&&f.a_texte)api('texte',{id:c.id}).then(d=>{texteAnglais=d.texte;const p=$('play');if(p){p.disabled=false;p.textContent='Lire à voix haute'}},e=>alert(e.message));
 }
 function toutOuvrir(b){const l=[...document.querySelectorAll('.notion')],ouvrir=l.some(d=>!d.open);l.forEach(d=>d.open=ouvrir);b.textContent=ouvrir?'Tout fermer':'Tout ouvrir';updateReadProgress()}
 async function texte(id,b){b.disabled=true;try{const d=await api('texte',{id});$('src').innerHTML=`<div class="c"><pre>${H(d.texte)}</pre></div>`;updateReadProgress()}catch(e){alert(e.message);b.disabled=false}}
-async function suppr(id){if(!confirm('Supprimer ce cours pour tout le monde ?'))return;try{await api('supprimer',{id});await charger();cours()}catch(e){alert(e.message)}}
+async function suppr(id){if(!confirm('Supprimer définitivement ce cours ?'))return;try{await api('supprimer',{id});await charger();cours()}catch(e){alert(e.message)}}
 function choix(mode){
  setActive(mode==='quiz'?'quiz':'flash');if(!prete)return login();
- show(`<span class="badge">Entraînement</span><h1>${mode==='quiz'?'QCM':'Flashcards'}</h1><p style="color:var(--muted)">Choisis le bloc que tu souhaites travailler.</p>`+Object.entries(BL).map(([k,v])=>`<button class="q" onclick="${mode}('${k}')">${v}</button>`).join(''));
+ const cle=mode==='quiz'?'qcm':'notions',unite=mode==='quiz'?'question(s)':'carte(s)',action=mode==='quiz'?'quiz':'flash';
+ const ligne=(f,nom,i)=>{const nb=tous(cle,f).length;return `<button class="q choix${nb?'':' vide'}" style="--i:${i}" onclick="${action}('${f}')"><span>${nom}</span><small>${nb} ${unite}</small></button>`};
+ show(`<div class="article"><span class="badge">Entraînement</span><h1>${mode==='quiz'?'QCM':'Flashcards'}</h1><p style="color:var(--muted)">Ouvre un bloc, puis choisis une compétence.</p>${ligne('','Tout réviser',0)}`+
+ [1,2,3,4].map(n=>`<details class="c menu" style="${teinte(String(n))}"><summary><b>${n}</b><span>${BL[n]}</span><small>${tous(cle,String(n)).length} ${unite}</small></summary><div>${ligne(String(n),'Tout le bloc '+n,0)}${Object.entries(SB).filter(([k])=>k.startsWith(n+'.')).map(([k,v],i)=>ligne(k,k+' '+v,i+1)).join('')}</div></details>`).join('')+
+ ligne('CG','Culture générale',1)+ligne('AN','Anglais',2)+'</div>');
 }
+const autre=mode=>`<div class="article"><div class="c vide-etat"><p>Aucun cours ici pour le moment.</p><button class="p" onclick="choix('${mode}')">Choisir un autre bloc</button></div></div>`;
 let paquet=[],n=0,dos=false;
 function flash(f){
  setActive('flash');if(!prete)return login();
@@ -350,14 +390,14 @@ function flash(f){
 }
 function carte(){
  const k=paquet[n];
- if(!k)return show(`<p>${paquet.length?'Paquet terminé.':'Aucun cours ici pour le moment.'}</p><button onclick="choix('flash')">Choisir un autre bloc</button>`);
+ if(!k)return show(paquet.length?`<div class="article"><div class="c celebrate"><h2>Paquet terminé</h2><button class="p" onclick="choix('flash')">Choisir un autre bloc</button></div></div>`:autre('flash'));
  const acquis=paquet.filter(x=>S.f[x.id]).length;
  show(`<div class="article"><div class="topline"><span class="badge" style="${teinte(k.sb)}">${H(k.sb)} · ${H(SB[k.sb]||'')}</span><span class="small">${n+1} / ${paquet.length}</span></div><h1>Révision active</h1><p>${acquis} notion(s) maîtrisée(s)</p>${barre(acquis,paquet.length)}
  <div class="flash-stage ${dos?'is-flipped':''}" onclick="retourner()" onkeydown="if(event.key==='Enter')retourner()" role="button" tabindex="0" aria-label="Retourner la carte"><div class="flash-inner"><div class="flash-side front"><small>RECTO · NOTION</small>${H(k.terme)}</div><div class="flash-side back"><small>VERSO · DÉFINITION</small>${H(k.definition)}</div></div></div>
  <p class="small">Espace : retourner · ← : précédente · → : suivante</p><div class="actions"><button class="ko" onclick="noter(false)">À revoir</button><button class="ok" onclick="noter(true)">Maîtrisée</button></div></div>`);
 }
 function retourner(){dos=!dos;document.querySelector('.flash-stage')?.classList.toggle('is-flipped',dos)}
-function noter(v){S.f[paquet[n].id]=v;sync();n++;dos=false;carte()}
+function noter(v){planifier('f:'+paquet[n].id,v);S.f[paquet[n].id]=v;sync();n++;dos=false;carte()}
 document.addEventListener('keydown',e=>{
  if(!paquet.length||!$('m').querySelector('.flash-stage'))return;
  if(e.target.matches('input,textarea,select'))return;
@@ -373,27 +413,27 @@ function quiz(f){
 }
 function question(){
  const q=serie[pos];
- if(!q)return show(serie.length?`<div class="article"><div class="c celebrate"><span class="badge">Résultat</span><h1 class="compte">${score} sur ${serie.length}</h1>${barre(score,serie.length)}<p>${score===serie.length?'Excellent travail !':score>=serie.length/2?'Bonne progression, continue ainsi.':'Chaque entraînement te fait progresser.'}</p><button class="p" onclick="choix('quiz')">Nouvelle série</button></div></div>`:'<p>Aucun cours ici pour le moment.</p>');
+ if(!q)return show(serie.length?`<div class="article"><div class="c celebrate"><span class="badge">Résultat</span><h1 class="compte">${score} sur ${serie.length}</h1>${barre(score,serie.length)}<p>${score===serie.length?'Excellent travail !':score>=serie.length/2?'Bonne progression, continue ainsi.':'Chaque entraînement te fait progresser.'}</p><button class="p" onclick="choix('quiz')">Nouvelle série</button></div></div>`:autre('quiz'));
  show(`<div class="article"><div class="topline"><span class="badge">Question ${pos+1} / ${serie.length}</span><strong id="sc">${score} pt(s)</strong></div>${barre(pos,serie.length)}<h1 style="font-size:1.35rem">${H(q.question)}</h1>`+
  melange(q.choix.map((c,k)=>`<button class="q r" data-k="${k}" onclick="repondre(${k})">${H(c)}</button>`)).join('')+'<div id="x"></div></div>');
 }
 function repondre(k){
  const q=serie[pos],bonne=Number(q.bonne),juste=k===bonne;
  document.querySelectorAll('.r').forEach(e=>{e.disabled=true;if(+e.dataset.k===bonne)e.classList.add('ok');else if(+e.dataset.k===k)e.classList.add('ko')});
- S.q[q.id]=juste;if(juste){score++;S.xp+=10;$('sc').textContent=score+' pt(s)'}
+ S.q[q.id]=juste;planifier('q:'+q.id,juste);if(juste){score++;S.xp+=10;$('sc').textContent=score+' pt(s)'}
  sync();$('x').innerHTML=encadre(juste?'Bonne réponse':'À revoir',juste?'success':'warning',`<p>${H(q.explication)}</p>`)+'<button class="p" onclick="pos++;question()">Question suivante</button>';
 }
 function cas(){
  setActive('cas');if(!prete)return login();majNavigation();
- show(`<div class="article"><span class="badge">Mise en situation</span><h1>Cas pratiques</h1>${bandeau()}<button class="q p" onclick="creer(3,this)">Bloc 3 · Note argumentée</button><button class="q" onclick="creer(4,this)">Bloc 4 · Analyse d’annexes</button>`+
+ show(`<div class="article"><span class="badge">Mise en situation</span><h1>Cas pratiques</h1>${bandeau()}<button class="q p" onclick="creer(3,this)">Bloc 3 · Note argumentée</button><button class="q" onclick="creer(4,this)">Bloc 4 · Exercice de comptabilité</button><button class="q" onclick="creer('1.4',this)">Compétence 1.4 · Mise en situation (relation client)</button>`+
  (S.casEnCours?.correction?'<button class="q" onclick="voir()">Revoir ma dernière correction</button>':'')+
  (S.historique.length?'<div class="c"><h3>Mes résultats indicatifs</h3>'+S.historique.map(h=>`<p>${H(h.date)} · ${H(h.titre)} : <strong>${H(h.note)}</strong></p>`).join('')+'</div>':'')+'</div>');
 }
 async function creer(bloc,b){
  const k=S.casEnCours;if(k&&!k.correction&&!confirm('Remplacer le cas en cours ? Ta copie sera perdue.'))return;
- if(!C.some(c=>c.sous_bloc.startsWith(bloc+'.')))return alert('Ajoute d’abord un cours dans ce bloc.');
+ if(!C.some(c=>bloc==='1.4'?c.sous_bloc==='1.4':c.sous_bloc.startsWith(bloc+'.')))return alert(bloc==='1.4'?'Ajoute d’abord un cours dans la compétence 1.4.':'Ajoute d’abord un cours dans ce bloc.');
  b.disabled=true;b.textContent='Préparation du cas…';
- try{const sujet=await api('cas',{bloc,notions:''});S.casEnCours={bloc,sujet,brouillon:'',correction:null,maj:Date.now()};garderLocal();sync();majNavigation();voir()}
+ try{const sujet=await api(bloc==='1.4'?'mise':'cas',{bloc,notions:''});S.casEnCours={bloc,sujet,brouillon:'',correction:null,maj:Date.now()};garderLocal();sync();majNavigation();voir()}
  catch(e){alert(e.message);cas()}
 }
 function graphique(g){
@@ -402,10 +442,11 @@ function graphique(g){
 }
 function voir(){
  const k=S.casEnCours,s=k.sujet;setActive('cas');
- show(`<div class="article"><span class="badge" style="${teinte(String(k.bloc))}">Cas pratique · Bloc ${H(k.bloc)}</span><h1>${H(s.titre||'Cas pratique')}</h1><div class="c">${H(s.contexte)}</div>`+
+ show(`<div class="article"><span class="badge" style="${teinte(String(k.bloc))}">${k.bloc==='1.4'?'Mise en situation · Compétence 1.4':'Cas pratique · Bloc '+H(k.bloc)}</span><h1>${H(s.titre||'Cas pratique')}</h1><div class="c">${H(s.contexte)}</div>`+
  (s.annexes||[]).map(a=>`<div class="c"><h3>${H(a.titre)}</h3><p style="white-space:pre-wrap">${H(a.texte)}</p>${graphique(a.graphique)}</div>`).join('')+
  encadre('Consigne','primary',`<p>${H(s.consigne)}</p>`)+
- `<label for="rep"><strong>Ta réponse</strong></label><textarea id="rep" rows="14" oninput="saisie()" placeholder="Structure ta réponse, mobilise les notions du cours et justifie tes propositions…">${H(k.brouillon)}</textarea><p id="etatCopie">Enregistrée sur cet appareil</p><button class="p" onclick="corriger(this)">Corriger ma réponse</button><div id="x">${correction(k.correction)}</div></div>`);
+ (k.bloc==='1.4'?`<div class="c"><h3>Préparation : 45 minutes</h3><div class="chrono" id="chrono">45:00</div><button class="p" onclick="chrono(45)">Démarrer</button> <button onclick="oral()">Passer à l’oral</button></div>`:'')+
+ `<label for="rep"><strong>${k.bloc==='1.4'?'Tes notes de préparation':'Ta réponse'}</strong></label><textarea id="rep" rows="14" oninput="saisie()" placeholder="Structure ta réponse, mobilise les notions du cours et justifie tes propositions…">${H(k.brouillon)}</textarea><p id="etatCopie">Enregistrée sur cet appareil</p><button class="p" onclick="corriger(this)">Corriger ma réponse</button><div id="x">${correction(k.correction)}</div></div>`);
 }
 function saisie(){
  S.casEnCours.brouillon=$('rep').value;S.casEnCours.maj=Date.now();garderLocal();etatCopie('Enregistrement…');
@@ -425,6 +466,73 @@ async function corriger(b){
  try{const c=await api('corriger',{sujet:k.sujet,reponse});k.brouillon=$('rep')?.value??reponse;k.correction=c;k.maj=Date.now();S.historique=[{date:jour(),titre:k.sujet.titre||'Cas bloc '+k.bloc,note:c.note_estimee},...S.historique].slice(0,20);garderLocal();sync();majNavigation();if($('x')){$('x').innerHTML='<div class="celebrate">'+correction(c)+'</div>';updateReadProgress()}}
  catch(e){alert(e.message)}
  b.disabled=false;b.textContent='Corriger ma réponse';
+}
+/* Chronomètre, enregistrement, voix */
+let admin=false,minuteur,micro,texteAnglais='',discussion=[];
+function quitter(){clearInterval(minuteur);if(micro&&micro.state==='recording')micro.stop();window.speechSynthesis?.cancel()}
+function chrono(minutes){
+ clearInterval(minuteur);const fin=Date.now()+minutes*60000;
+ const tic=()=>{const r=Math.max(0,Math.round((fin-Date.now())/1000)),el=$('chrono');if(!el)return;el.textContent=String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0');el.classList.toggle('urgent',r<60);if(!r){clearInterval(minuteur);el.textContent='Temps écoulé'}};
+ tic();minuteur=setInterval(tic,1000);
+}
+function oral(){
+ const k=S.casEnCours;
+ show(`<div class="article"><span class="badge">Oral · 10 minutes, questions incluses</span><h1>${H(k.sujet.titre||'Mise en situation')}</h1>
+ <div class="c"><div class="chrono" id="chrono">10:00</div><button class="p" onclick="chrono(10)">Lancer le chrono</button> <button id="micro" onclick="enregistrer()">S’enregistrer</button><div id="ecoute"></div><p class="small">L’enregistrement reste sur cet appareil et disparaît quand tu quittes la page.</p></div>
+ <div class="c"><h3>Mes notes</h3><p style="white-space:pre-wrap">${H(k.brouillon)||'Aucune note.'}</p></div>
+ <button class="q p" onclick="jury(this)">Poser les questions du jury</button><div id="jury"></div>
+ <button class="q" onclick="bilan(this)">Avoir un retour sur mes notes</button><div id="x"></div><button class="quiet" onclick="voir()">Revenir au sujet</button></div>`);
+}
+async function enregistrer(){
+ const b=$('micro');
+ if(micro&&micro.state==='recording'){micro.stop();b.textContent='S’enregistrer';return}
+ try{
+  const flux=await navigator.mediaDevices.getUserMedia({audio:true}),morceaux=[];
+  if(!b.isConnected)return flux.getTracks().forEach(t=>t.stop());
+  micro=new MediaRecorder(flux);micro.ondataavailable=e=>morceaux.push(e.data);
+  micro.onstop=()=>{flux.getTracks().forEach(t=>t.stop());const el=$('ecoute');if(el)el.innerHTML=`<audio controls style="width:100%" src="${URL.createObjectURL(new Blob(morceaux,{type:micro.mimeType}))}"></audio>`};
+  micro.start();b.textContent='Arrêter l’enregistrement';
+ }catch(e){alert('Micro indisponible : autorise-le dans les réglages du navigateur.')}
+}
+async function jury(b){
+ b.disabled=true;
+ try{const d=await api('jury',{sujet:S.casEnCours.sujet,reponse:S.casEnCours.brouillon});if($('jury'))$('jury').innerHTML=d.questions.map((q,i)=>`<details class="c"><summary>Question ${i+1}</summary><p>${H(q)}</p></details>`).join('')}
+ catch(e){alert(e.message)}b.disabled=false;
+}
+async function bilan(b){
+ const k=S.casEnCours;if(!k.brouillon.trim())return alert('Écris d’abord tes notes de préparation.');
+ b.disabled=true;
+ try{const c=await api('corriger',{sujet:k.sujet,reponse:k.brouillon,oral:true});k.correction=c;k.maj=Date.now();S.historique=[{date:jour(),titre:k.sujet.titre||'Mise en situation',note:c.note_estimee},...S.historique].slice(0,20);garderLocal();sync();majNavigation();if($('x'))$('x').innerHTML=correction(c)}
+ catch(e){alert(e.message)}b.disabled=false;
+}
+function ecouter(){
+ speechSynthesis.cancel();
+ (texteAnglais.match(/[^.!?\n]+[.!?]*/g)||[]).forEach(p=>{const u=new SpeechSynthesisUtterance(p);u.lang='en-GB';u.rate=.9;speechSynthesis.speak(u)});
+}
+/* Carte mentale */
+function carteMentale(c){
+ const b=(c.fiche.chapitres||[]);if(!b.length)return'';
+ return`<div class="c"><h3>Carte mentale</h3><div class="centre">${H(c.titre)}</div><div class="branches">${b.map((x,i)=>`<details style="--n:var(--b${i%4+1});--i:${i}"><summary>${H(x.titre)}</summary>${liste(x.points_cles)}</details>`).join('')}</div></div>`;
+}
+/* Révision espacée : une erreur revient le lendemain, puis après 2, 4 et 8 jours */
+function planifier(cle,juste){
+ const r=S.rev[cle];
+ if(!juste)S.rev[cle]={i:1,d:jour(-1)};
+ else if(r&&r.d<=jour()){if(r.i>=8)delete S.rev[cle];else S.rev[cle]={i:r.i*2,d:jour(-r.i*2)}}
+}
+const dus=(cle,p)=>tous(cle).filter(x=>S.rev[p+x.id]&&S.rev[p+x.id].d<=jour());
+function revoirQuiz(){setActive('quiz');serie=melange(dus('qcm','q:'));pos=0;score=0;question()}
+function revoirCartes(){setActive('flash');paquet=melange(dus('notions','f:'));n=0;dos=false;carte()}
+/* Assistant */
+function assistant(){
+ setActive('ia');if(!prete)return login();
+ show(`<div class="article"><span class="badge">Assistant</span><h1>Pose ta question</h1><p class="small">Il s’appuie sur les cours que tu peux voir. Il ne cherche pas sur internet et peut se tromper.</p><div id="fil">${discussion.map(m=>`<div class="c bulle ${m.de}"><p style="white-space:pre-wrap">${H(m.texte)}</p>${m.source?`<small>Source : ${H(m.source)}</small>`:''}</div>`).join('')}</div><textarea id="question" rows="3" style="min-height:80px" placeholder="Ex. : quelle différence entre besoin et demande ?"></textarea><button class="p" onclick="demander(this)">Envoyer</button></div>`);
+}
+async function demander(b){
+ const question=$('question').value.trim();if(!question)return;
+ b.disabled=true;b.textContent='Je réfléchis…';
+ try{const d=await api('chat',{question,historique:discussion.map(m=>({de:m.de,texte:m.texte.slice(0,1000)}))});discussion.push({de:'moi',texte:question},{de:'ia',texte:String(d.reponse),source:d.source});if($('fil'))assistant()}
+ catch(e){alert(e.message);b.disabled=false;b.textContent='Envoyer'}
 }
 if(moi.prenom&&moi.mdp)charger().then(accueil,e=>{moi={};localStorage.removeItem('moi');login(e.message)});else login();
 </script>
