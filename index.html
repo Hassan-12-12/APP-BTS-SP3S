@@ -119,6 +119,21 @@ nav button svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.6;fill:
 .dot[hidden]{display:none}
 @media(max-width:620px){.bento,.course-grid{grid-template-columns:1fr}body{padding-left:15px;padding-right:15px}.c{padding:17px}.ring{width:96px;height:96px;flex-basis:96px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
+/* Notions clés */
+.notions{display:grid;gap:12px;margin:12px 0}
+.notion{margin:0;padding:0;overflow:hidden;border-left:5px solid var(--n)}
+.notion:nth-child(4n+1){--n:var(--b1)}.notion:nth-child(4n+2){--n:var(--b2)}.notion:nth-child(4n+3){--n:var(--b3)}.notion:nth-child(4n){--n:var(--b4)}
+.notion summary{display:flex;align-items:center;gap:14px;padding:16px;list-style:none;font-size:1.08rem;line-height:1.35}
+.notion summary::-webkit-details-marker{display:none}
+.notion summary b{flex:0 0 36px;height:36px;display:grid;place-items:center;border-radius:12px;color:var(--n);background:color-mix(in srgb,var(--n) 15%,var(--surface));transition:transform .4s var(--ease-out)}
+.notion summary span{flex:1}
+.notion summary:after{content:"+";color:var(--n);font-size:1.6rem;transition:transform .35s var(--ease-out)}
+.notion[open]{background:color-mix(in srgb,var(--n) 6%,var(--surface))}
+.notion[open] summary{color:var(--ink);margin:0}
+.notion[open] summary b{transform:scale(1.12) rotate(-6deg)}
+.notion[open] summary:after{transform:rotate(45deg)}
+.notion p{margin:0;padding:0 18px 18px 66px;line-height:1.8;animation:deplie .4s var(--ease-out)}
+@keyframes deplie{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -317,9 +332,10 @@ function fiche(i){
  (f.retenir?encadre('À retenir','success',liste(f.retenir)):'')+
  (f.pieges?encadre('Pièges d’examen','warning',liste(f.pieges)):'')+
  (f.exemple_sp3s?encadre('Exemple SP3S','primary',`<p>${H(f.exemple_sp3s)}</p>`):'')+
- '<h2>Notions clés</h2>'+(f.notions||[]).map(n=>`<details class="c"><summary>${H(n.terme)}</summary><p>${H(n.definition)}</p></details>`).join('')+
+ ((f.notions||[]).length?`<div class="topline"><h2>Notions clés (${f.notions.length})</h2><button class="quiet" onclick="toutOuvrir(this)">Tout ouvrir</button></div><div class="notions">${f.notions.map((n,j)=>`<details class="c notion"><summary><b>${j+1}</b><span>${H(n.terme)}</span></summary><p>${H(n.definition)}</p></details>`).join('')}</div>`:'')+
  (f.a_texte?`<button class="q" onclick="texte(${c.id},this)">Lire le texte intégral de ${H(f.fichier_nom||c.titre)}</button><div id="src"></div>`:'<p class="small">Cours ancien : ajoute à nouveau le fichier pour mémoriser son texte.</p>')+'</article>');
 }
+function toutOuvrir(b){const l=[...document.querySelectorAll('.notion')],ouvrir=l.some(d=>!d.open);l.forEach(d=>d.open=ouvrir);b.textContent=ouvrir?'Tout fermer':'Tout ouvrir';updateReadProgress()}
 async function texte(id,b){b.disabled=true;try{const d=await api('texte',{id});$('src').innerHTML=`<div class="c"><pre>${H(d.texte)}</pre></div>`;updateReadProgress()}catch(e){alert(e.message);b.disabled=false}}
 async function suppr(id){if(!confirm('Supprimer ce cours pour tout le monde ?'))return;try{await api('supprimer',{id});await charger();cours()}catch(e){alert(e.message)}}
 function choix(mode){
