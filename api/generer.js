@@ -2,7 +2,7 @@ const E = process.env;
 
 async function base(chemin, method = 'GET', body, prefer) {
   const headers = { apikey: E.SUPABASE_KEY, 'content-type': 'application/json' };
-  if (E.SUPABASE_KEY.startsWith('eyJ')) headers.authorization = 'Bearer ' + E.SUPABASE_KEY;
+  if (E.SUPABASE_KEY && E.SUPABASE_KEY.startsWith('eyJ')) headers.authorization = 'Bearer ' + E.SUPABASE_KEY;
   if (prefer) headers.prefer = prefer;
   const r = await fetch(`${E.SUPABASE_URL}/rest/v1/${chemin}`, { method, headers, body: body && JSON.stringify(body) });
   const t = await r.text();
@@ -11,7 +11,8 @@ async function base(chemin, method = 'GET', body, prefer) {
 }
 
 async function ia(consigne, modele = 'gemini-2.5-flash') {
-  const url = 'https://googleapis.com' + '/v1beta/models/' + modele + ':generateContent?key=' + E.GEMINI_API_KEY;
+  const host = 'https://googleapis.com';
+  const url = `${host}/v1beta/models/${modele}:generateContent?key=${E.GEMINI_API_KEY}`;
   const r = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -63,5 +64,3 @@ RÉPONSE : ${String(b.reponse).slice(0, 15000)}`, 'gemini-2.5-pro');
     res.status(500).json({ erreur: e.message });
   }
 };
-
-
