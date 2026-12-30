@@ -38,7 +38,7 @@ module.exports = async (req, res) => {
       if (!E.APP_CODE || b.code !== E.APP_CODE) return res.status(401).json({ erreur: 'Code de la classe incorrect' });
       if (pseudo.length < 2 || String(b.mdp || '').length < 4) return res.status(400).json({ erreur: 'Identifiant (2 car. min) et mot de passe (4 car. min) requis' });
       const existe = await base(qui);
-      if (existe && existe.length) return res.status(409).json({ erreur: 'Cet identifiant est déjà pris' });
+      if (existe && existe.length) return res.status(409).json({ erreur: 'Cet identifiant est déjà utilisé' });
       await base('suivi', 'POST', { prenom: pseudo, mdp: hash(b.mdp), data: { xp: 0, q: {}, min: {} } });
       return res.json({ ok: true });
     }
