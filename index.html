@@ -3,38 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Révision SP3S</title>
+<meta name="theme-color" content="#F8FAFC">
+<title>Révision BTS SP3S</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--f:#f4f6fc;--c:#fff;--t:#17203a;--a:#4338ca;--bleu:#2563eb;--vert:#15803d;--orange:#c2410c;--rose:#be185d}
-@media(prefers-color-scheme:dark){:root{--f:#0d1220;--c:#171e33;--t:#eef1fb;--a:#6366f1;--bleu:#60a5fa;--vert:#4ade80;--orange:#fb923c;--rose:#f472b6}}
+:root{
+ color-scheme:light;
+ --paper:#F8FAFC;--surface:#FFFFFF;--surface-soft:#F1F5F9;--line:#E2E8F0;
+ --ink:#0F172A;--muted:#475569;--faint:#64748B;
+ --primary:#0F4C81;--primary-hover:#0A365C;--primary-soft:#EFF6FF;
+ --success:#15803D;--success-bg:#F0FDF4;--warning:#B45309;--warning-bg:#FFFBEB;
+ --danger:#B91C1C;--danger-bg:#FEF2F2;
+ --radius:16px;--shadow:0 1px 2px rgba(15,23,42,.035),0 5px 18px rgba(15,23,42,.035);
+}
+@media(prefers-color-scheme:dark){
+ :root{color-scheme:dark;--paper:#0B1120;--surface:#111827;--surface-soft:#1E293B;--line:#334155;--ink:#F1F5F9;--muted:#CBD5E1;--faint:#94A3B8;--primary:#7CB7E8;--primary-hover:#A8D1F2;--primary-soft:#172B40;--success:#4ADE80;--success-bg:#10291D;--warning:#FBBF24;--warning-bg:#30250F;--danger:#F87171;--danger-bg:#35191D;--shadow:0 5px 20px rgba(0,0,0,.16)}
+}
 *{box-sizing:border-box}
-body{background:var(--f);color:var(--t);font:16px/1.65 system-ui,sans-serif;max-width:720px;margin:auto;padding:16px 16px 110px;overflow-wrap:anywhere}
-h1,h2,h3{line-height:1.25}
-.c{background:var(--c);border-radius:16px;padding:16px;margin:14px 0}
-.e{border-left:6px solid var(--k);background:color-mix(in srgb,var(--k) 12%,var(--c))}
-.e h3{color:var(--k);margin-top:0}
-.badge{display:inline-block;background:var(--a);color:#fff;border-radius:99px;padding:2px 10px;font-size:13px}
-button,input,select,textarea{font:inherit;color:var(--t);background:var(--c);border:1px solid #8886;border-radius:12px;padding:10px 14px;margin:4px 0}
-input,select,textarea,.q{width:100%;text-align:left}
-.p{background:var(--a);color:#fff;border-color:transparent}
-.ok{background:#15803d;color:#fff}.ko{background:#b91c1c;color:#fff}
-.piste{background:#8884;border-radius:99px;height:10px;overflow:hidden;margin:6px 0 12px}
-.piste div{height:100%;background:linear-gradient(90deg,#2563eb,#db2777);transition:width .3s}
-.carte{width:100%;min-height:220px;font-size:20px;text-align:center;border:3px solid var(--bleu)}
-.verso{border-color:var(--vert);font-size:17px}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--c);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-nav button{flex:1;border:0;font-size:13px;padding:8px 0}
+html{scroll-behavior:smooth}
+body{margin:0 auto;max-width:760px;min-height:100vh;padding:28px 20px calc(112px + env(safe-area-inset-bottom));background:var(--paper);color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+h1,h2,h3,h4{font-family:"Plus Jakarta Sans",Inter,sans-serif;line-height:1.28;letter-spacing:-.025em}
+h1{font-size:clamp(1.7rem,5vw,2.25rem);margin:8px 0 18px;font-weight:800}
+h2{font-size:1.35rem;margin:26px 0 12px}
+h3{font-size:1.04rem;margin:0 0 10px}
+p{margin:8px 0 14px}
+small,.small{font-size:.82rem;color:var(--muted)}
+.c{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:16px 0;box-shadow:var(--shadow)}
+.e{border-left:3px solid var(--k);background:var(--surface)}
+.e h3{color:var(--k);margin:0 0 10px}
+.badge{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--surface-soft);color:var(--muted);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:11px 14px}
+button{cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+button:hover{border-color:var(--primary);background:var(--primary-soft)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--primary) 32%,transparent);outline-offset:2px}
+button:disabled{opacity:.55;cursor:not-allowed}
+input,select,textarea,.q{width:100%;text-align:left;margin:5px 0}
+textarea{resize:vertical;min-height:120px;line-height:1.65}
+.p{background:var(--primary);color:#fff;border-color:var(--primary);font-weight:600}
+.p:hover{background:var(--primary-hover);border-color:var(--primary-hover);color:#fff}
+.ok{background:var(--success-bg);color:var(--success);border-color:color-mix(in srgb,var(--success) 35%,var(--line))}
+.ko{background:var(--danger-bg);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,var(--line))}
+.piste{height:5px;background:var(--surface-soft);border-radius:99px;overflow:hidden;margin:8px 0 16px}
+.piste div{height:100%;background:var(--primary);border-radius:99px;transition:width .35s ease}
+.stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stat{padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.stat strong{display:block;font:700 1.45rem "Plus Jakarta Sans",sans-serif;letter-spacing:-.04em}
+.stat span{font-size:.82rem;color:var(--muted)}
+.ring-wrap{display:flex;align-items:center;gap:18px}
+.ring{width:112px;height:112px;flex:0 0 112px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8}
+.ring .track{stroke:var(--surface-soft)}
+.ring .value{stroke:var(--primary);stroke-linecap:round;stroke-dasharray:276.46;transition:stroke-dashoffset .6s ease}
+.ring-copy strong{font:700 1.45rem "Plus Jakarta Sans",sans-serif;display:block}
+.ring-copy span{font-size:.85rem;color:var(--muted)}
+.actions{display:grid;gap:9px;margin-top:16px}
+.actions button{min-height:48px}
+.carte{width:100%;min-height:240px;padding:28px;font-size:1.15rem;font-weight:600;text-align:center;border:1px solid var(--line);background:var(--surface);perspective:1000px;white-space:normal}
+.carte.verso{border-color:var(--success);background:var(--success-bg);color:var(--ink)}
+.flash-face{animation:flipIn .24s ease}
+@keyframes flipIn{from{opacity:.35;transform:rotateY(-12deg)}to{opacity:1;transform:rotateY(0)}}
+nav{position:fixed;z-index:20;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,760px);display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 94%,transparent);border-top:1px solid var(--line);backdrop-filter:blur(16px)}
+nav button{position:relative;min-width:0;min-height:56px;padding:6px 2px;border:0;border-radius:12px;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600}
+nav button svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
+nav button.active{color:var(--primary);background:var(--primary-soft)}
+nav button.active:after{content:"";position:absolute;top:0;left:28%;right:28%;height:2px;border-radius:0 0 3px 3px;background:var(--primary);animation:navIn .2s ease}
+@keyframes navIn{from{transform:scaleX(.2);opacity:0}to{transform:scaleX(1);opacity:1}}
+.dot{position:absolute;top:5px;right:calc(50% - 19px);width:7px;height:7px;border-radius:50%;background:#D97706;box-shadow:0 0 0 2px var(--surface)}
 pre{white-space:pre-wrap;font:inherit}
+summary{cursor:pointer;font-weight:600;padding:2px 0}
+details[open] summary{color:var(--primary);margin-bottom:10px}
+.article{max-width:720px}
+.chapter{padding:20px 0;border-bottom:1px solid var(--line)}
+.chapter:last-child{border-bottom:0}
+.chapter p{color:var(--muted)}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.quiet{border:0;background:transparent;color:var(--muted);font-size:.82rem;padding:5px 8px}
+.quiet:hover{background:var(--surface-soft);color:var(--primary)}
+#etatCopie{font-size:.82rem;color:var(--muted);min-height:24px}
+@media(max-width:420px){body{padding-left:15px;padding-right:15px}.c{padding:16px}.ring-wrap{gap:12px}.ring{width:92px;height:92px;flex-basis:92px}.ring-copy strong{font-size:1.2rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
-<main id="m"></main>
-<nav>
-<button onclick="accueil()">Accueil</button>
-<button onclick="cours()">Cours</button>
-<button onclick="choix('quiz')">QCM</button>
-<button onclick="choix('flash')">Flashcards</button>
-<button onclick="cas()">Cas</button>
+<main id="m" aria-live="polite"></main>
+<nav aria-label="Navigation principale">
+ <button data-tab="accueil" onclick="accueil()"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
+ <button data-tab="cours" onclick="cours()"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h7"/></svg><span>Cours</span></button>
+ <button data-tab="quiz" onclick="choix('quiz')"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></svg><span>QCM</span></button>
+ <button data-tab="flash" onclick="choix('flash')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M7 9h2M7 13h2M15 9h2M15 13h2"/></svg><span>Cartes</span></button>
+ <button data-tab="cas" onclick="cas()"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Cas</span><i class="dot" id="casDot" hidden></i></button>
 </nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
@@ -53,221 +112,199 @@ const jour=(n=0)=>new Date(Date.now()-n*864e5).toLocaleDateString('sv');
 const vide=()=>({xp:0,q:{},min:{},f:{},casEnCours:null,historique:[]});
 let C=[],S=vide(),moi={},prete=false,file=Promise.resolve(),attente;
 try{moi=JSON.parse(localStorage.moi)||{}}catch(e){}
-
 async function api(action,o={}){
-  const r=await fetch('/api/app',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...moi,...o})});
-  const d=await r.json().catch(()=>({erreur:'Le serveur ne répond pas'}));
-  if(!r.ok)throw new Error(d.erreur);
-  return d;
+ const r=await fetch('/api/app',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...moi,...o})});
+ const d=await r.json().catch(()=>({erreur:'Le serveur ne répond pas'}));
+ if(!r.ok)throw new Error(d.erreur);
+ return d;
 }
-/* Les sauvegardes partent l'une après l'autre pour qu'une ancienne n'écrase pas une récente */
+/* Les sauvegardes partent l'une après l'autre pour qu'une ancienne n'écrase pas une récente. */
 function sync(){
-  file=file.then(()=>api('suivi',{data:S})).then(()=>etatCopie('Copie enregistrée'),()=>etatCopie('Pas encore enregistrée en ligne, gardée sur cet appareil'));
-  return file;
+ file=file.then(()=>api('suivi',{data:S})).then(()=>etatCopie('Copie enregistrée'),()=>etatCopie('Pas encore enregistrée en ligne, gardée sur cet appareil'));
+ return file;
 }
 function etatCopie(t){if($('etatCopie'))$('etatCopie').textContent=t}
 const cleLocale=()=>'cas_'+moi.prenom;
 function garderLocal(){try{localStorage.setItem(cleLocale(),JSON.stringify(S.casEnCours))}catch(e){}}
 async function charger(){
-  const d=await api('charger');
-  C=d.cours;S={...vide(),...d.suivi};
-  try{
-    const l=JSON.parse(localStorage.getItem(cleLocale()));
-    if(l&&l.maj>(S.casEnCours?.maj||0)){S.casEnCours=l;sync()}
-  }catch(e){}
-  prete=true;
+ const d=await api('charger');
+ C=d.cours;S={...vide(),...d.suivi};
+ try{const l=JSON.parse(localStorage.getItem(cleLocale()));if(l&&l.maj>(S.casEnCours?.maj||0)){S.casEnCours=l;sync()}}catch(e){}
+ prete=true;majNavigation();
 }
-function login(msg=''){show(`<h1>Révision SP3S</h1><p>${H(msg)}</p><input id="pr" placeholder="Ton prénom"><input id="co" type="password" placeholder="Code d’accès"><button class="p" onclick="entrer()">Entrer</button>`)}
+function login(msg=''){
+ setActive('');
+ show(`<section class="article"><span class="badge">Espace de révision</span><h1>Réviser le BTS SP3S, avec méthode.</h1><p style="color:var(--muted)">Retrouve tes cours, entraîne-toi avec les QCM et avance à ton rythme.</p><div class="c"><label for="co"><strong>Code d’accès</strong></label><input id="co" type="password" autocomplete="current-password" placeholder="Saisis ton code d’accès"><button class="p q" onclick="entrer()">Accéder à mon espace</button><p class="small" id="loginMsg">${H(msg)}</p><div style="text-align:right"><button class="quiet" onclick="changerProfil()">Changer de profil</button></div></div></section>`);
+ $('co').addEventListener('keydown',e=>{if(e.key==='Enter')entrer()});
+}
+function changerProfil(){
+ const actuel=moi.prenom||'etudiant',nom=prompt('Identifiant de profil (facultatif)',actuel);
+ if(nom===null)return;
+ moi.prenom=(nom.trim().toLowerCase()||'etudiant');
+ if(moi.code)localStorage.moi=JSON.stringify(moi);
+ if(prete)accueil();else login();
+}
 async function entrer(){
-  moi={prenom:$('pr').value.trim().toLowerCase(),code:$('co').value};
-  if(!moi.prenom)return;
-  try{await charger();localStorage.moi=JSON.stringify(moi);accueil()}catch(e){login(e.message)}
+ const code=$('co').value;
+ if(!code.trim()){$('loginMsg').textContent='Saisis ton code d’accès pour continuer.';return}
+ moi={prenom:moi.prenom||'etudiant',code};
+ try{await charger();localStorage.moi=JSON.stringify(moi);accueil()}catch(e){$('loginMsg').textContent=e.message}
 }
-function sortir(){localStorage.removeItem('moi');location.reload()}
+function sortir(){localStorage.removeItem('moi');moi={};prete=false;login()}
+function setActive(tab){document.querySelectorAll('nav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab))}
+function majNavigation(){const k=S.casEnCours;$('casDot').hidden=!(k&&!k.correction)}
 setInterval(()=>{if(prete&&!document.hidden){S.min[jour()]=(S.min[jour()]||0)+1;sync()}},60000);
-
 const tous=(cle,f='')=>C.filter(c=>c.sous_bloc.startsWith(f)).flatMap(c=>[].concat(c.fiche[cle]||[]).map((x,i)=>({...x,id:c.id+'-'+i,sb:c.sous_bloc})));
 const bandeau=()=>{
-  const k=S.casEnCours;
-  return k&&!k.correction?encadre('Un cas pratique t’attend','orange',`<p>${H(k.sujet.titre||'Cas bloc '+k.bloc)}</p><button class="p" onclick="voir()">Reprendre ma copie</button>`):'';
+ const k=S.casEnCours;
+ return k&&!k.correction?encadre('Reprendre votre cas pratique','warning',`<p>${H(k.sujet.titre||'Cas bloc '+k.bloc)}</p><button class="p" onclick="voir()">Reprendre ma copie</button>`):'';
 };
-
 function accueil(){
-  if(!prete)return login();
-  const q=tous('qcm'),min=S.min[jour()]||0;
-  const faibles=Object.keys(SB).map(k=>{const v=q.filter(x=>x.sb===k&&x.id in S.q);return{k,n:v.length,p:Math.round(100*v.filter(x=>S.q[x.id]).length/v.length)}}).filter(x=>x.n).sort((a,b)=>a.p-b.p);
-  show(`<h1>Bonjour ${H(moi.prenom)}</h1>${bandeau()}
-  <div class="c"><span class="badge">${S.xp} XP</span><h3>${min} / 60 minutes aujourd’hui</h3>${barre(min,60)}
-  <button class="q p" onclick="flash('3')">1. Flashcards du bloc 3 (20 min)</button>
-  <button class="q p" onclick="quiz('3')">2. QCM du bloc 3 (20 min)</button>
-  <button class="q p" onclick="cas()">3. Cas pratique (20 min)</button></div>
-  <div class="c"><h3>7 derniers jours</h3>${[6,5,4,3,2,1,0].map(n=>{const v=S.min[jour(n)]||0;return`<small>${jour(n).slice(5)} : ${v} min</small>${barre(v,60)}`}).join('')}</div>
-  <div class="c"><h3>Mes points faibles</h3>${faibles.map(x=>`<p>${x.k} ${SB[x.k]} : ${x.p} %</p>${barre(x.p,100)}`).join('')||'Fais un QCM pour les voir.'}</div>
-  <button onclick="sortir()">Changer d’utilisateur</button>`);
+ setActive('accueil');if(!prete)return login();
+ const q=tous('qcm'),min=S.min[jour()]||0,memorisees=Object.values(S.f).filter(Boolean).length;
+ const faibles=Object.keys(SB).map(k=>{const v=q.filter(x=>x.sb===k&&x.id in S.q);return{k,n:v.length,p:Math.round(100*v.filter(x=>S.q[x.id]).length/v.length)}}).filter(x=>x.n).sort((a,b)=>a.p-b.p);
+ const circ=276.46,offset=circ*(1-Math.min(60,min)/60);
+ show(`<div class="topline"><span class="badge">Tableau de bord</span><button class="quiet" onclick="changerProfil()">Profil · ${H(moi.prenom)}</button></div><h1>Bonjour et bienvenue.</h1>${bandeau()}
+ <div class="c"><div class="ring-wrap"><svg class="ring" viewBox="0 0 100 100" role="img" aria-label="${min} minutes sur 60"><circle class="track" cx="50" cy="50" r="44"/><circle class="value" cx="50" cy="50" r="44" style="stroke-dashoffset:${offset}"/></svg><div class="ring-copy"><span>Objectif quotidien</span><strong>${min} / 60 min</strong><span>${min>=60?'Objectif atteint. Bravo !':'Chaque session te rapproche de ton objectif.'}</span></div></div></div>
+ <div class="stat-grid"><div class="stat"><strong>${S.xp}</strong><span>Points XP</span></div><div class="stat"><strong>${memorisees}</strong><span>Notions maîtrisées</span></div></div>
+ <div class="c"><h3>Accès rapide</h3><div class="actions"><button class="p" onclick="flash('3')">Réviser les flashcards · Bloc 3</button><button onclick="quiz('3')">S’entraîner au QCM · Bloc 3</button><button onclick="cas()">Travailler un cas pratique</button></div></div>
+ <div class="c"><h3>Activité des 7 derniers jours</h3>${[6,5,4,3,2,1,0].map(n=>{const v=S.min[jour(n)]||0;return`<div class="topline"><small>${jour(n).slice(5)}</small><small>${v} min</small></div>${barre(v,60)}`}).join('')}</div>
+ <div class="c"><h3>Points à renforcer</h3>${faibles.map(x=>`<p>${H(x.k)} · ${H(SB[x.k])} <strong>${x.p} %</strong></p>${barre(x.p,100)}`).join('')||'<p class="small">Réalise quelques QCM pour identifier tes points forts et les notions à retravailler.</p>'}</div>
+ <button class="quiet" onclick="sortir()">Se déconnecter</button>`);
+ majNavigation();
 }
-
 function cours(){
-  if(!prete)return login();
-  show(`<h1>Mes cours</h1><div class="c"><select id="sb">${Object.entries(SB).map(([k,v])=>`<option value="${k}">${k.includes('.')?k+' ':''}${v}</option>`).join('')}</select>
-  <input id="fi" type="file" multiple accept=".pdf,.docx,.zip,.txt"><textarea id="tx" rows="3" placeholder="Ou colle ton texte ici"></textarea>
-  <button class="p" onclick="ajouter(this)">Créer les fiches</button><p id="etat"></p></div>`+
-  C.map((c,i)=>`<div class="c"><span class="badge">${H(c.sous_bloc)} ${SB[c.sous_bloc]||''}</span><h3>${H(c.titre)}</h3><button class="p" onclick="fiche(${i})">Ouvrir la fiche</button> <button onclick="suppr(${c.id})">Supprimer</button></div>`).join(''));
+ setActive('cours');if(!prete)return login();
+ show(`<span class="badge">Bibliothèque</span><h1>Mes cours</h1><div class="c"><label for="sb"><strong>Bloc / matière</strong></label><select id="sb">${Object.entries(SB).map(([k,v])=>`<option value="${k}">${k.includes('.')?k+' ':''}${v}</option>`).join('')}</select><label for="fi"><strong>Importer des documents</strong></label><input id="fi" type="file" multiple accept=".pdf,.docx,.zip,.txt"><textarea id="tx" rows="3" placeholder="Ou colle ton texte ici"></textarea><button class="p" onclick="ajouter(this)">Créer les fiches</button><p id="etat" class="small"></p></div>`+
+ C.map((c,i)=>`<div class="c"><span class="badge">${H(c.sous_bloc)} ${H(SB[c.sous_bloc]||'')}</span><h3>${H(c.titre)}</h3><button class="p" onclick="fiche(${i})">Ouvrir la fiche</button> <button onclick="suppr(${c.id})">Supprimer</button></div>`).join(''));
 }
 async function lire(nom,buf){
-  const ext=nom.split('.').pop().toLowerCase();
-  if(ext==='txt')return new TextDecoder().decode(buf);
-  if(ext==='docx')return(await mammoth.extractRawText({arrayBuffer:buf})).value;
-  if(ext!=='pdf')throw new Error('format non lu');
-  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  const p=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;
-  let t='';
-  for(let n=1;n<=p.numPages;n++)t+=(await(await p.getPage(n)).getTextContent()).items.map(x=>x.str).join(' ')+'\n';
-  return t;
+ const ext=nom.split('.').pop().toLowerCase();
+ if(ext==='txt')return new TextDecoder().decode(buf);
+ if(ext==='docx')return(await mammoth.extractRawText({arrayBuffer:buf})).value;
+ if(ext!=='pdf')throw new Error('format non lu');
+ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const p=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;let t='';
+ for(let n=1;n<=p.numPages;n++)t+=(await(await p.getPage(n)).getTextContent()).items.map(x=>x.str).join(' ')+'\n';
+ return t;
 }
 async function ajouter(b){
-  const docs=[],rates=[],sous_bloc=$('sb').value,etat=$('etat'),colle=$('tx').value,fichiers=[...$('fi').files];
-  b.disabled=true;
-  if(colle.trim())docs.push(['Texte du '+jour(),async()=>colle]);
-  for(const f of fichiers){
-    if(!/\.zip$/i.test(f.name)){docs.push([f.name,async()=>lire(f.name,await f.arrayBuffer())]);continue}
-    try{
-      const z=await JSZip.loadAsync(f);
-      Object.values(z.files).filter(e=>!e.dir&&!e.name.includes('__MACOSX')).forEach(e=>docs.push([e.name,async()=>lire(e.name,await e.async('arraybuffer'))]));
-    }catch(e){rates.push(f.name+' : zip illisible')}
-  }
-  for(const[i,[titre,get]]of docs.entries()){
-    etat.textContent=`Document ${i+1} sur ${docs.length} : ${titre}`;
-    try{
-      const texte=await get();
-      if(texte.trim().length<100)throw new Error('aucun texte lisible (scan ?)');
-      await api('ajouter',{sous_bloc,titre,texte:texte.slice(0,60000)});
-      if(texte.length>60000)rates.push(titre+' : trop long, seul le début est gardé');
-    }catch(e){rates.push(titre+' : '+e.message)}
-  }
-  if(rates.length)alert(rates.join('\n'));
-  try{await charger()}catch(e){alert(e.message)}
-  cours();
+ const docs=[],rates=[],sous_bloc=$('sb').value,etat=$('etat'),colle=$('tx').value,fichiers=[...$('fi').files];
+ b.disabled=true;if(colle.trim())docs.push(['Texte du '+jour(),async()=>colle]);
+ for(const f of fichiers){
+  if(!/\.zip$/i.test(f.name)){docs.push([f.name,async()=>lire(f.name,await f.arrayBuffer())]);continue}
+  try{const z=await JSZip.loadAsync(f);Object.values(z.files).filter(e=>!e.dir&&!e.name.includes('__MACOSX')).forEach(e=>docs.push([e.name,async()=>lire(e.name,await e.async('arraybuffer'))]))}catch(e){rates.push(f.name+' : zip illisible')}
+ }
+ for(const[i,[titre,get]]of docs.entries()){
+  etat.textContent=`Document ${i+1} sur ${docs.length} : ${titre}`;
+  try{const texte=await get();if(texte.trim().length<100)throw new Error('aucun texte lisible (scan ?)');await api('ajouter',{sous_bloc,titre,texte:texte.slice(0,60000)});if(texte.length>60000)rates.push(titre+' : trop long, seul le début est gardé')}
+  catch(e){rates.push(titre+' : '+e.message)}
+ }
+ if(rates.length)alert(rates.join('\n'));
+ try{await charger()}catch(e){alert(e.message)}cours();
 }
 function fiche(i){
-  const c=C[i],f=c.fiche;
-  show(`<span class="badge">${H(c.sous_bloc)} ${SB[c.sous_bloc]||''}</span><h1>${H(c.titre)}</h1>`+
-  (f.introduction?`<div class="c">${H(f.introduction)}</div>`:'')+
-  (f.resume?encadre('Résumé','bleu',liste(f.resume)):'')+
-  (f.chapitres||[]).map((x,n)=>`<div class="c"><span class="badge">Partie ${n+1}</span><h2>${H(x.titre)}</h2><p>${H(x.contenu)}</p>${liste(x.points_cles)}</div>`).join('')+
-  (f.retenir?encadre('À retenir pour l’examen','vert',liste(f.retenir)):'')+
-  (f.pieges?encadre('Pièges fréquents et conseils de méthode','orange',liste(f.pieges)):'')+
-  (f.exemple_sp3s?encadre('Exemple concret BTS SP3S','rose',`<p>${H(f.exemple_sp3s)}</p>`):'')+
-  '<h2>Notions clés</h2>'+(f.notions||[]).map(n=>`<details class="c"><summary>${H(n.terme)}</summary>${H(n.definition)}</details>`).join('')+
-  (f.a_texte?`<button class="q" onclick="texte(${c.id},this)">Lire le texte intégral de ${H(f.fichier_nom||c.titre)}</button><div id="src"></div>`:'<p>Cours ancien : ajoute à nouveau le fichier pour mémoriser son texte.</p>'));
+ setActive('cours');const c=C[i],f=c.fiche;
+ show(`<article class="article"><span class="badge">${H(c.sous_bloc)} · ${H(SB[c.sous_bloc]||'')}</span><h1>${H(c.titre)}</h1>`+
+ (f.introduction?`<div class="c">${H(f.introduction)}</div>`:'')+
+ (f.resume?encadre('Synthèse du cours','primary',liste(f.resume)):'')+
+ `<div class="c"><h2>Sommaire du cours</h2><ol>${(f.chapitres||[]).map((x,n)=>`<li><a href="#chap-${n}" style="color:var(--primary)">${H(x.titre)}</a></li>`).join('')}</ol></div>`+
+ (f.chapitres||[]).map((x,n)=>`<section class="chapter" id="chap-${n}"><span class="badge">Chapitre ${n+1}</span><h2>${H(x.titre)}</h2><p>${H(x.contenu)}</p>${liste(x.points_cles)}</section>`).join('')+
+ (f.retenir?encadre('À retenir','success',liste(f.retenir)):'')+
+ (f.pieges?encadre('Pièges d’examen','warning',liste(f.pieges)):'')+
+ (f.exemple_sp3s?encadre('Exemple SP3S','primary',`<p>${H(f.exemple_sp3s)}</p>`):'')+
+ '<h2>Notions clés</h2>'+(f.notions||[]).map(n=>`<details class="c"><summary>${H(n.terme)}</summary><p>${H(n.definition)}</p></details>`).join('')+
+ (f.a_texte?`<button class="q" onclick="texte(${c.id},this)">Lire le texte intégral de ${H(f.fichier_nom||c.titre)}</button><div id="src"></div>`:'<p class="small">Cours ancien : ajoute à nouveau le fichier pour mémoriser son texte.</p>')+'</article>');
 }
-async function texte(id,b){
-  b.disabled=true;
-  try{const d=await api('texte',{id});$('src').innerHTML=`<div class="c"><pre>${H(d.texte)}</pre></div>`}
-  catch(e){alert(e.message);b.disabled=false}
-}
-async function suppr(id){
-  if(!confirm('Supprimer ce cours pour tout le monde ?'))return;
-  try{await api('supprimer',{id});await charger();cours()}catch(e){alert(e.message)}
-}
+async function texte(id,b){b.disabled=true;try{const d=await api('texte',{id});$('src').innerHTML=`<div class="c"><pre>${H(d.texte)}</pre></div>`}catch(e){alert(e.message);b.disabled=false}}
+async function suppr(id){if(!confirm('Supprimer ce cours pour tout le monde ?'))return;try{await api('supprimer',{id});await charger();cours()}catch(e){alert(e.message)}}
 function choix(mode){
-  if(!prete)return login();
-  show(`<h1>${mode==='quiz'?'QCM':'Flashcards'}</h1>`+Object.entries(BL).map(([k,v])=>`<button class="q" onclick="${mode}('${k}')">${v}</button>`).join(''));
+ setActive(mode==='quiz'?'quiz':'flash');if(!prete)return login();
+ show(`<span class="badge">Entraînement</span><h1>${mode==='quiz'?'QCM':'Flashcards'}</h1><p style="color:var(--muted)">Choisis le bloc que tu souhaites travailler.</p>`+Object.entries(BL).map(([k,v])=>`<button class="q" onclick="${mode}('${k}')">${v}</button>`).join(''));
 }
-
 let paquet=[],n=0,dos=false;
 function flash(f){
-  if(!prete)return login();
-  const rang=x=>S.f[x.id]===false?0:S.f[x.id]?2:1;
-  paquet=melange(tous('notions',f)).sort((a,b)=>rang(a)-rang(b));n=0;dos=false;carte();
+ setActive('flash');if(!prete)return login();
+ const rang=x=>S.f[x.id]===false?0:S.f[x.id]?2:1;
+ paquet=melange(tous('notions',f)).sort((a,b)=>rang(a)-rang(b));n=0;dos=false;carte();
 }
 function carte(){
-  const k=paquet[n];
-  if(!k)return show(`<p>${paquet.length?'Paquet terminé.':'Aucun cours ici pour le moment.'}</p><button onclick="choix('flash')">Choisir un autre bloc</button>`);
-  const acquis=paquet.filter(x=>S.f[x.id]).length;
-  show(`<p>Carte ${n+1} sur ${paquet.length}, ${acquis} maîtrisée(s)</p>${barre(acquis,paquet.length)}
-  <button class="carte ${dos?'verso':''}" onclick="dos=!dos;carte()">${H(dos?k.definition:k.terme)}</button>
-  <p>Touche la carte pour la retourner.</p>
-  <button class="q ko" onclick="noter(false)">À revoir</button><button class="q ok" onclick="noter(true)">Maîtrisée</button>`);
+ const k=paquet[n];
+ if(!k)return show(`<p>${paquet.length?'Paquet terminé.':'Aucun cours ici pour le moment.'}</p><button onclick="choix('flash')">Choisir un autre bloc</button>`);
+ const acquis=paquet.filter(x=>S.f[x.id]).length;
+ show(`<div class="topline"><span class="badge">Flashcards</span><span class="small">${n+1} / ${paquet.length}</span></div><h1>Révision active</h1><p>${acquis} notion(s) maîtrisée(s)</p>${barre(acquis,paquet.length)}
+ <button class="carte ${dos?'verso':''}" onclick="dos=!dos;carte()" aria-label="Retourner la carte"><span class="flash-face"><small>${dos?'VERSO · DÉFINITION':'RECTO · NOTION'}</small><br>${H(dos?k.definition:k.terme)}</span></button>
+ <p class="small">Espace : retourner · ← : précédente · → : suivante</p><div class="actions"><button class="ko" onclick="noter(false)">À revoir</button><button class="ok" onclick="noter(true)">Maîtrisée</button></div>`);
 }
 function noter(v){S.f[paquet[n].id]=v;sync();n++;dos=false;carte()}
-
+document.addEventListener('keydown',e=>{
+ if(!paquet.length||!$('m')||!$('m').querySelector('.carte'))return;
+ if(e.target.matches('input,textarea,select'))return;
+ if(e.code==='Space'){e.preventDefault();dos=!dos;carte()}
+ if(e.key==='ArrowRight'){n=Math.min(n+1,paquet.length);dos=false;carte()}
+ if(e.key==='ArrowLeft'){n=Math.max(0,n-1);dos=false;carte()}
+});
 let serie=[],pos=0,score=0;
 function quiz(f){
-  if(!prete)return login();
-  const rang=x=>x.id in S.q?(S.q[x.id]?2:0):1;
-  serie=melange(tous('qcm',f)).sort((a,b)=>rang(a)-rang(b)).slice(0,10);pos=0;score=0;question();
+ setActive('quiz');if(!prete)return login();
+ const rang=x=>x.id in S.q?(S.q[x.id]?2:0):1;
+ serie=melange(tous('qcm',f)).sort((a,b)=>rang(a)-rang(b)).slice(0,10);pos=0;score=0;question();
 }
 function question(){
-  const q=serie[pos];
-  if(!q)return show(serie.length?`<h1>${score} sur ${serie.length}</h1>${barre(score,serie.length)}<button onclick="choix('quiz')">Nouvelle série</button>`:'<p>Aucun cours ici pour le moment.</p>');
-  show(`<p>Question ${pos+1} sur ${serie.length}, score : <b id="sc">${score}</b></p>${barre(pos,serie.length)}<h3>${H(q.question)}</h3>`+
-  melange(q.choix.map((c,k)=>`<button class="q r" data-k="${k}" onclick="repondre(${k})">${H(c)}</button>`)).join('')+'<div id="x"></div>');
+ const q=serie[pos];
+ if(!q)return show(serie.length?`<span class="badge">Résultat</span><h1>${score} sur ${serie.length}</h1>${barre(score,serie.length)}<button onclick="choix('quiz')">Nouvelle série</button>`:'<p>Aucun cours ici pour le moment.</p>');
+ show(`<div class="topline"><span class="badge">Question ${pos+1} / ${serie.length}</span><strong id="sc">${score} pt(s)</strong></div>${barre(pos,serie.length)}<h1 style="font-size:1.35rem">${H(q.question)}</h1>`+
+ melange(q.choix.map((c,k)=>`<button class="q r" data-k="${k}" onclick="repondre(${k})">${H(c)}</button>`)).join('')+'<div id="x"></div>');
 }
 function repondre(k){
-  const q=serie[pos],bonne=Number(q.bonne),juste=k===bonne;
-  document.querySelectorAll('.r').forEach(e=>{e.disabled=true;if(+e.dataset.k===bonne)e.classList.add('ok');else if(+e.dataset.k===k)e.classList.add('ko')});
-  S.q[q.id]=juste;
-  if(juste){score++;S.xp+=10;$('sc').textContent=score}
-  sync();
-  $('x').innerHTML=encadre(juste?'Bonne réponse':'Pas tout à fait',juste?'vert':'orange',`<p>${H(q.explication)}</p>`)+'<button class="p" onclick="pos++;question()">Question suivante</button>';
+ const q=serie[pos],bonne=Number(q.bonne),juste=k===bonne;
+ document.querySelectorAll('.r').forEach(e=>{e.disabled=true;if(+e.dataset.k===bonne)e.classList.add('ok');else if(+e.dataset.k===k)e.classList.add('ko')});
+ S.q[q.id]=juste;if(juste){score++;S.xp+=10;$('sc').textContent=score+' pt(s)'}
+ sync();$('x').innerHTML=encadre(juste?'Bonne réponse':'À revoir',juste?'success':'warning',`<p>${H(q.explication)}</p>`)+'<button class="p" onclick="pos++;question()">Question suivante</button>';
 }
-
 function cas(){
-  if(!prete)return login();
-  show(`<h1>Cas pratiques</h1>${bandeau()}<button class="q p" onclick="creer(3,this)">Bloc 3 : note argumentée</button><button class="q" onclick="creer(4,this)">Bloc 4 : analyse d’annexes</button>`+
-  (S.casEnCours?.correction?'<button class="q" onclick="voir()">Revoir ma dernière correction</button>':'')+
-  (S.historique.length?'<div class="c"><h3>Mes notes indicatives</h3>'+S.historique.map(h=>`<p>${H(h.date)}, ${H(h.titre)} : <b>${H(h.note)}</b></p>`).join('')+'</div>':''));
+ setActive('cas');if(!prete)return login();majNavigation();
+ show(`<span class="badge">Mise en situation</span><h1>Cas pratiques</h1>${bandeau()}<button class="q p" onclick="creer(3,this)">Bloc 3 · Note argumentée</button><button class="q" onclick="creer(4,this)">Bloc 4 · Analyse d’annexes</button>`+
+ (S.casEnCours?.correction?'<button class="q" onclick="voir()">Revoir ma dernière correction</button>':'')+
+ (S.historique.length?'<div class="c"><h3>Mes résultats indicatifs</h3>'+S.historique.map(h=>`<p>${H(h.date)} · ${H(h.titre)} : <strong>${H(h.note)}</strong></p>`).join('')+'</div>':''));
 }
 async function creer(bloc,b){
-  const k=S.casEnCours;
-  if(k&&!k.correction&&!confirm('Remplacer le cas en cours ? Ta copie sera perdue.'))return;
-  if(!C.some(c=>c.sous_bloc.startsWith(bloc+'.')))return alert('Ajoute d’abord un cours dans ce bloc.');
-  b.disabled=true;b.textContent='Préparation du cas, patiente jusqu’à une minute…';
-  try{
-    const sujet=await api('cas',{bloc,notions:''});
-    S.casEnCours={bloc,sujet,brouillon:'',correction:null,maj:Date.now()};
-    garderLocal();sync();voir();
-  }catch(e){alert(e.message);cas()}
+ const k=S.casEnCours;if(k&&!k.correction&&!confirm('Remplacer le cas en cours ? Ta copie sera perdue.'))return;
+ if(!C.some(c=>c.sous_bloc.startsWith(bloc+'.')))return alert('Ajoute d’abord un cours dans ce bloc.');
+ b.disabled=true;b.textContent='Préparation du cas…';
+ try{const sujet=await api('cas',{bloc,notions:''});S.casEnCours={bloc,sujet,brouillon:'',correction:null,maj:Date.now()};garderLocal();sync();majNavigation();voir()}
+ catch(e){alert(e.message);cas()}
 }
 function graphique(g){
-  if(!g||!g.labels)return'';
-  const v=(g.valeurs||[]).map(Number),max=Math.max(1,...v);
-  return g.labels.map((l,i)=>`<small>${H(l)} : ${H(g.valeurs[i])}</small>${barre(v[i],max)}`).join('');
+ if(!g||!g.labels)return'';const v=(g.valeurs||[]).map(Number),max=Math.max(1,...v);
+ return g.labels.map((l,i)=>`<small>${H(l)} : ${H(g.valeurs[i])}</small>${barre(v[i],max)}`).join('');
 }
 function voir(){
-  const k=S.casEnCours,s=k.sujet;
-  show(`<h1>${H(s.titre||'Cas pratique')}</h1><div class="c">${H(s.contexte)}</div>`+
-  (s.annexes||[]).map(a=>`<div class="c"><h3>${H(a.titre)}</h3><p style="white-space:pre-wrap">${H(a.texte)}</p>${graphique(a.graphique)}</div>`).join('')+
-  encadre('Consigne','bleu',`<p>${H(s.consigne)}</p>`)+
-  `<textarea id="rep" rows="14" oninput="saisie()">${H(k.brouillon)}</textarea><p id="etatCopie"></p><button class="p" onclick="corriger(this)">Corriger ma réponse</button><div id="x">${correction(k.correction)}</div>`);
+ const k=S.casEnCours,s=k.sujet;setActive('cas');
+ show(`<div class="topline"><span class="badge">Cas pratique · Bloc ${H(k.bloc)}</span><span class="small" id="etatCopie">Brouillon local</span></div><h1>${H(s.titre||'Cas pratique')}</h1><div class="c">${H(s.contexte)}</div>`+
+ (s.annexes||[]).map(a=>`<div class="c"><h3>${H(a.titre)}</h3><p style="white-space:pre-wrap">${H(a.texte)}</p>${graphique(a.graphique)}</div>`).join('')+
+ encadre('Consigne','primary',`<p>${H(s.consigne)}</p>`)+
+ `<label for="rep"><strong>Votre réponse</strong></label><textarea id="rep" rows="14" oninput="saisie()" placeholder="Structure ta réponse, mobilise les notions du cours et justifie tes propositions…">${H(k.brouillon)}</textarea><p id="etatCopie">Enregistré sur cet appareil</p><button class="p" onclick="corriger(this)">Corriger ma réponse</button><div id="x">${correction(k.correction)}</div>`);
 }
 function saisie(){
-  S.casEnCours.brouillon=$('rep').value;S.casEnCours.maj=Date.now();
-  garderLocal();etatCopie('Enregistrement…');
-  clearTimeout(attente);attente=setTimeout(()=>{attente=null;sync()},1000);
+ S.casEnCours.brouillon=$('rep').value;S.casEnCours.maj=Date.now();garderLocal();etatCopie('Enregistrement…');
+ clearTimeout(attente);attente=setTimeout(()=>{attente=null;sync()},1000);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&attente){clearTimeout(attente);attente=null;sync()}});
 function correction(c){
-  if(!c)return'';
-  return`<div class="c"><h2>Note indicative : ${H(c.note_estimee)}</h2></div>`+
-  encadre('Réussi','vert',liste(c.reussi))+encadre('Il manque','orange',liste(c.manque))+
-  encadre('Notions à mobiliser','bleu',liste(c.notions))+encadre('Méthode et rédaction','rose',`<p>${H(c.structure)}</p>`)+
-  `<div class="c"><h3>Corrigé type</h3><p style="white-space:pre-wrap">${H(typeof c.modele==='string'?c.modele:JSON.stringify(c.modele,null,2))}</p></div>`;
+ if(!c)return'';
+ return`<div class="c"><h2>Note indicative : ${H(c.note_estimee)}</h2></div>`+
+ encadre('Points réussis','success',liste(c.reussi))+encadre('Éléments à compléter','warning',liste(c.manque))+
+ encadre('Notions à mobiliser','primary',liste(c.notions))+encadre('Méthode et rédaction','primary',`<p>${H(c.structure)}</p>`)+
+ `<div class="c"><h3>Corrigé type</h3><p style="white-space:pre-wrap">${H(typeof c.modele==='string'?c.modele:JSON.stringify(c.modele,null,2))}</p></div>`;
 }
 async function corriger(b){
-  const k=S.casEnCours,reponse=$('rep').value;
-  if(!reponse.trim())return alert('Écris ta réponse avant de la faire corriger.');
-  b.disabled=true;b.textContent='Correction en cours…';
-  try{
-    const c=await api('corriger',{sujet:k.sujet,reponse});
-    k.brouillon=$('rep')?.value??reponse;k.correction=c;k.maj=Date.now();
-    S.historique=[{date:jour(),titre:k.sujet.titre||'Cas bloc '+k.bloc,note:c.note_estimee},...S.historique].slice(0,20);
-    garderLocal();sync();
-    if($('x'))$('x').innerHTML=correction(c);
-  }catch(e){alert(e.message)}
-  b.disabled=false;b.textContent='Corriger ma réponse';
+ const k=S.casEnCours,reponse=$('rep').value;if(!reponse.trim())return alert('Écris ta réponse avant de la faire corriger.');
+ b.disabled=true;b.textContent='Correction en cours…';
+ try{const c=await api('corriger',{sujet:k.sujet,reponse});k.brouillon=$('rep')?.value??reponse;k.correction=c;k.maj=Date.now();S.historique=[{date:jour(),titre:k.sujet.titre||'Cas bloc '+k.bloc,note:c.note_estimee},...S.historique].slice(0,20);garderLocal();sync();majNavigation();if($('x'))$('x').innerHTML=correction(c)}
+ catch(e){alert(e.message)}
+ b.disabled=false;b.textContent='Corriger ma réponse';
 }
-
 if(moi.code)charger().then(accueil,e=>login(e.message));else login();
 </script>
 </body>
