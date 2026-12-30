@@ -84,11 +84,49 @@ details[open] summary{color:var(--primary);margin-bottom:10px}
 #etatCopie{font-size:.82rem;color:var(--muted);min-height:24px}
 @media(max-width:420px){body{padding-left:15px;padding-right:15px}.c{padding:16px}.ring-wrap{gap:12px}.ring{width:92px;height:92px;flex-basis:92px}.ring-copy strong{font-size:1.2rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* UI/UX Pro Max — couche de présentation et motion design */
+:root{--ease-out:cubic-bezier(.16,1,.3,1);--motion:220ms}
+body{max-width:900px;padding-top:34px}
+.c,.stat,.carte{transition:transform .28s var(--ease-out),box-shadow .28s ease,border-color .28s ease}
+.c:hover,.stat:hover{border-color:color-mix(in srgb,var(--primary) 25%,var(--line));box-shadow:0 10px 28px rgba(15,23,42,.07)}
+.bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.bento>.c,.bento>.stat-grid,.bento>.stat{margin:0;min-width:0}
+.bento .wide{grid-column:1/-1}
+.bento .stat-grid{gap:10px}
+.course-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.course-card{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:180px}
+.course-card h3{margin:3px 0 auto}
+.course-card .course-actions{display:flex;gap:8px;flex-wrap:wrap;width:100%;margin-top:8px}
+.course-card .course-actions button{flex:1;min-width:105px}
+.subbadge{background:var(--primary-soft);color:var(--primary);border-color:color-mix(in srgb,var(--primary) 25%,var(--line))}
+.pdf-mark{font-size:.76rem;color:var(--success);display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.pdf-mark:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--success)}
+#readProgress{position:fixed;z-index:40;top:0;left:0;width:100%;height:3px;background:transparent;pointer-events:none;opacity:0;transition:opacity .2s}
+#readProgress.on{opacity:1}#readProgress span{display:block;width:0;height:100%;background:var(--primary);transform-origin:left;transition:width .08s linear}
+.reveal{opacity:0;transform:translateY(16px) scale(.99);transition:opacity .55s var(--ease-out),transform .55s var(--ease-out)}
+.reveal.is-visible{opacity:1;transform:translateY(0) scale(1)}
+.piste div{transition:width .9s var(--ease-out)}
+.nav-indicator{position:absolute;left:0;top:7px;height:2px;width:20%;background:var(--primary);border-radius:8px;opacity:0;transform:translateX(0);transition:transform .32s var(--ease-out),opacity .2s}
+nav{position:fixed}nav .nav-indicator{display:block;pointer-events:none}
+.flash-stage{perspective:1200px;min-height:250px;margin:12px 0}
+.flash-inner{position:relative;min-height:250px;transform-style:preserve-3d;transition:transform .62s cubic-bezier(.2,.7,.2,1)}
+.flash-stage.is-flipped .flash-inner{transform:rotateY(180deg)}
+.flash-side{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;min-height:250px;padding:26px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--shadow);backface-visibility:hidden;-webkit-backface-visibility:hidden;text-align:center;font-size:1.12rem;font-weight:600}
+.flash-side.back{transform:rotateY(180deg);background:var(--success-bg);border-color:var(--success)}
+.celebrate{position:relative;isolation:isolate;animation:celebrateIn .55s var(--ease-out) both}
+.celebrate:after{content:"";position:absolute;inset:-5px;border:1px solid color-mix(in srgb,var(--success) 40%,transparent);border-radius:18px;animation:celebrateRing .8s ease-out both;pointer-events:none}
+@keyframes celebrateIn{0%{transform:scale(.97);opacity:0}65%{transform:scale(1.015)}100%{transform:scale(1);opacity:1}}
+@keyframes celebrateRing{from{transform:scale(.96);opacity:.8}to{transform:scale(1.04);opacity:0}}
+@media(max-width:620px){.bento,.course-grid{grid-template-columns:1fr}.bento .wide{grid-column:auto}body{max-width:760px}}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}.flash-inner{transition:none}}
+
 </style>
 </head>
 <body>
+<div id="readProgress" aria-hidden="true"><span></span></div>
 <main id="m" aria-live="polite"></main>
-<nav aria-label="Navigation principale">
+<nav aria-label="Navigation principale"><span class="nav-indicator" id="navIndicator"></span>
  <button data-tab="accueil" onclick="accueil()"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
  <button data-tab="cours" onclick="cours()"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h7"/></svg><span>Cours</span></button>
  <button data-tab="quiz" onclick="choix('quiz')"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></svg><span>QCM</span></button>
@@ -103,7 +141,24 @@ const SB={'1.1':'Accueil et accompagnement','1.2':'Logistique administrative','1
 const BL={'':'Tout',1:'Bloc 1',2:'Bloc 2',3:'Bloc 3',4:'Bloc 4',CG:'Culture générale',AN:'Anglais'};
 const $=id=>document.getElementById(id);
 const H=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const show=h=>{$('m').innerHTML=h;scrollTo(0,0)};
+let revealObserver=null;
+const show=h=>{$('m').innerHTML=h;scrollTo(0,0);enhanceView()};
+function enhanceView(){
+ const root=$('m');if(!root)return;
+ const reading=!!root.querySelector('article,#rep');$('readProgress').classList.toggle('on',reading);updateReadProgress();
+ if(revealObserver)revealObserver.disconnect();
+ const targets=root.querySelectorAll('.c,.chapter,.stat,.course-card,.flash-stage');
+ if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');revealObserver.unobserve(entry.target)}}),{threshold:.08,rootMargin:'0px 0px -24px 0px'});
+  targets.forEach((el,i)=>{el.classList.add('reveal');el.style.transitionDelay=Math.min(i%5,4)*55+'ms';revealObserver.observe(el)});
+ }else targets.forEach(el=>el.classList.add('is-visible'));
+ root.querySelectorAll('.piste div').forEach(el=>{const target=el.style.width;el.dataset.target=target;el.style.width='0%';requestAnimationFrame(()=>requestAnimationFrame(()=>el.style.width=target))});
+ root.querySelectorAll('.stat strong,.ring-copy strong,.celebrate h1').forEach(el=>animateNumber(el));
+}
+function animateNumber(el){if(el.dataset.counted)return;const m=el.textContent.match(/-?\d+(?:[.,]\d+)?/);if(!m)return;const end=Number(m[0].replace(',','.'));if(!Number.isFinite(end))return;el.dataset.counted='1';const prefix=el.textContent.slice(0,m.index),suffix=el.textContent.slice(m.index+m[0].length),start=performance.now(),duration=650;function tick(now){const t=Math.min(1,(now-start)/duration),v=Math.round(end*(1-Math.pow(1-t,3)));el.textContent=prefix+v+suffix;if(t<1)requestAnimationFrame(tick)}requestAnimationFrame(tick)}
+function updateReadProgress(){const bar=$('readProgress');if(!bar)return;const max=document.documentElement.scrollHeight-innerHeight;bar.firstElementChild.style.width=(max>0?Math.min(100,scrollY/max*100):0)+'%'}
+window.addEventListener('scroll',updateReadProgress,{passive:true});
+
 const liste=a=>'<ul>'+[].concat(a||[]).map(x=>`<li>${H(x)}</li>`).join('')+'</ul>';
 const barre=(v,total)=>`<div class="piste"><div style="width:${total?Math.min(100,100*v/total):0}%"></div></div>`;
 const encadre=(titre,couleur,contenu)=>`<div class="c e" style="--k:var(--${couleur})"><h3>${titre}</h3>${contenu}</div>`;
@@ -175,7 +230,7 @@ async function inscrire(){
  }catch(e){$('loginMsg').textContent=e.message;if(b){b.disabled=false;b.textContent='Créer mon espace'}}
 }
 function sortir(){localStorage.removeItem('moi');moi={};prete=false;login()}
-function setActive(tab){document.querySelectorAll('nav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab))}
+function setActive(tab){document.querySelectorAll('nav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));const i=['accueil','cours','quiz','flash','cas'].indexOf(tab),el=$('navIndicator');if(el){el.style.opacity=i<0?'0':'1';el.style.transform=`translateX(${Math.max(0,i)*100}%)`}}
 function majNavigation(){const k=S.casEnCours;$('casDot').hidden=!(k&&!k.correction)}
 setInterval(()=>{if(prete&&!document.hidden){S.min[jour()]=(S.min[jour()]||0)+1;sync()}},60000);
 const tous=(cle,f='')=>C.filter(c=>c.sous_bloc.startsWith(f)).flatMap(c=>[].concat(c.fiche[cle]||[]).map((x,i)=>({...x,id:c.id+'-'+i,sb:c.sous_bloc})));
@@ -189,18 +244,18 @@ function accueil(){
  const faibles=Object.keys(SB).map(k=>{const v=q.filter(x=>x.sb===k&&x.id in S.q);return{k,n:v.length,p:Math.round(100*v.filter(x=>S.q[x.id]).length/v.length)}}).filter(x=>x.n).sort((a,b)=>a.p-b.p);
  const circ=276.46,offset=circ*(1-Math.min(60,min)/60);
  show(`<div class="topline"><span class="badge">Tableau de bord</span><button class="quiet" onclick="changerProfil()">Profil · ${H(moi.prenom)}</button></div><h1>Bonjour et bienvenue.</h1>${bandeau()}
- <div class="c"><div class="ring-wrap"><svg class="ring" viewBox="0 0 100 100" role="img" aria-label="${min} minutes sur 60"><circle class="track" cx="50" cy="50" r="44"/><circle class="value" cx="50" cy="50" r="44" style="stroke-dashoffset:${offset}"/></svg><div class="ring-copy"><span>Objectif quotidien</span><strong>${min} / 60 min</strong><span>${min>=60?'Objectif atteint. Bravo !':'Chaque session te rapproche de ton objectif.'}</span></div></div></div>
+ <div class="bento"><div class="c wide"><div class="ring-wrap"><svg class="ring" viewBox="0 0 100 100" role="img" aria-label="${min} minutes sur 60"><circle class="track" cx="50" cy="50" r="44"/><circle class="value" cx="50" cy="50" r="44" style="stroke-dashoffset:${offset}"/></svg><div class="ring-copy"><span>Objectif quotidien</span><strong>${min} / 60 min</strong><span>${min>=60?'Objectif atteint. Bravo !':'Chaque session te rapproche de ton objectif.'}</span></div></div></div>
  <div class="stat-grid"><div class="stat"><strong>${S.xp}</strong><span>Points XP</span></div><div class="stat"><strong>${memorisees}</strong><span>Notions maîtrisées</span></div></div>
  <div class="c"><h3>Accès rapide</h3><div class="actions"><button class="p" onclick="flash('3')">Réviser les flashcards · Bloc 3</button><button onclick="quiz('3')">S’entraîner au QCM · Bloc 3</button><button onclick="cas()">Travailler un cas pratique</button></div></div>
  <div class="c"><h3>Activité des 7 derniers jours</h3>${[6,5,4,3,2,1,0].map(n=>{const v=S.min[jour(n)]||0;return`<div class="topline"><small>${jour(n).slice(5)}</small><small>${v} min</small></div>${barre(v,60)}`}).join('')}</div>
  <div class="c"><h3>Points à renforcer</h3>${faibles.map(x=>`<p>${H(x.k)} · ${H(SB[x.k])} <strong>${x.p} %</strong></p>${barre(x.p,100)}`).join('')||'<p class="small">Réalise quelques QCM pour identifier tes points forts et les notions à retravailler.</p>'}</div>
- <button class="quiet" onclick="sortir()">Déconnexion</button>`);
+ </div><button class="quiet" onclick="sortir()">Déconnexion</button>`);
  majNavigation();
 }
 function cours(){
  setActive('cours');if(!prete)return login();
  show(`<span class="badge">Bibliothèque</span><h1>Mes cours</h1><div class="c"><label for="sb"><strong>Bloc / matière</strong></label><select id="sb">${Object.entries(SB).map(([k,v])=>`<option value="${k}">${k.includes('.')?k+' ':''}${v}</option>`).join('')}</select><label for="fi"><strong>Importer des documents</strong></label><input id="fi" type="file" multiple accept=".pdf,.docx,.zip,.txt"><textarea id="tx" rows="3" placeholder="Ou colle ton texte ici"></textarea><button class="p" onclick="ajouter(this)">Créer les fiches</button><p id="etat" class="small"></p></div>`+
- C.map((c,i)=>`<div class="c"><span class="badge">${H(c.sous_bloc)} ${H(SB[c.sous_bloc]||'')}</span><h3>${H(c.titre)}</h3><button class="p" onclick="fiche(${i})">Ouvrir la fiche</button> <button onclick="suppr(${c.id})">Supprimer</button></div>`).join(''));
+ `<div class="course-grid">`+C.map((c,i)=>`<div class="c course-card"><span class="badge subbadge">${H(c.sous_bloc)} · ${H(SB[c.sous_bloc]||'')}</span><h3>${H(c.titre)}</h3><span class="pdf-mark">${c.fiche?.fichier_nom?'PDF mémorisé':'Fiche disponible'}</span><div class="course-actions"><button class="p" onclick="fiche(${i})">Ouvrir la fiche</button><button onclick="suppr(${c.id})">Supprimer</button></div></div>`).join('')+`</div>`);
 }
 async function lire(nom,buf){
  const ext=nom.split('.').pop().toLowerCase();
@@ -257,14 +312,14 @@ function carte(){
  if(!k)return show(`<p>${paquet.length?'Paquet terminé.':'Aucun cours ici pour le moment.'}</p><button onclick="choix('flash')">Choisir un autre bloc</button>`);
  const acquis=paquet.filter(x=>S.f[x.id]).length;
  show(`<div class="topline"><span class="badge">Flashcards</span><span class="small">${n+1} / ${paquet.length}</span></div><h1>Révision active</h1><p>${acquis} notion(s) maîtrisée(s)</p>${barre(acquis,paquet.length)}
- <button class="carte ${dos?'verso':''}" onclick="dos=!dos;carte()" aria-label="Retourner la carte"><span class="flash-face"><small>${dos?'VERSO · DÉFINITION':'RECTO · NOTION'}</small><br>${H(dos?k.definition:k.terme)}</span></button>
+ <div class="flash-stage ${dos?'is-flipped':''}" onclick="dos=!dos;this.classList.toggle('is-flipped')" role="button" tabindex="0" aria-label="Retourner la carte"><div class="flash-inner"><div class="flash-side front"><small>RECTO · NOTION</small>${H(k.terme)}</div><div class="flash-side back"><small>VERSO · DÉFINITION</small>${H(k.definition)}</div></div></div>
  <p class="small">Espace : retourner · ← : précédente · → : suivante</p><div class="actions"><button class="ko" onclick="noter(false)">À revoir</button><button class="ok" onclick="noter(true)">Maîtrisée</button></div>`);
 }
 function noter(v){S.f[paquet[n].id]=v;sync();n++;dos=false;carte()}
 document.addEventListener('keydown',e=>{
- if(!paquet.length||!$('m')||!$('m').querySelector('.carte'))return;
+ if(!paquet.length||!$('m')||!$('m').querySelector('.flash-stage'))return;
  if(e.target.matches('input,textarea,select'))return;
- if(e.code==='Space'){e.preventDefault();dos=!dos;carte()}
+ if(e.code==='Space'){e.preventDefault();dos=!dos;document.querySelector('.flash-stage')?.classList.toggle('is-flipped',dos)}
  if(e.key==='ArrowRight'){n=Math.min(n+1,paquet.length);dos=false;carte()}
  if(e.key==='ArrowLeft'){n=Math.max(0,n-1);dos=false;carte()}
 });
@@ -276,7 +331,7 @@ function quiz(f){
 }
 function question(){
  const q=serie[pos];
- if(!q)return show(serie.length?`<span class="badge">Résultat</span><h1>${score} sur ${serie.length}</h1>${barre(score,serie.length)}<button onclick="choix('quiz')">Nouvelle série</button>`:'<p>Aucun cours ici pour le moment.</p>');
+ if(!q)return show(serie.length?`<div class="c celebrate"><span class="badge">Résultat</span><h1>${score} sur ${serie.length}</h1>${barre(score,serie.length)}<p>${score===serie.length?'Excellent travail !':score>=serie.length/2?'Bonne progression, continue ainsi.':'Chaque entraînement te fait progresser.'}</p><button class="p" onclick="choix('quiz')">Nouvelle série</button></div>`:'<p>Aucun cours ici pour le moment.</p>');
  show(`<div class="topline"><span class="badge">Question ${pos+1} / ${serie.length}</span><strong id="sc">${score} pt(s)</strong></div>${barre(pos,serie.length)}<h1 style="font-size:1.35rem">${H(q.question)}</h1>`+
  melange(q.choix.map((c,k)=>`<button class="q r" data-k="${k}" onclick="repondre(${k})">${H(c)}</button>`)).join('')+'<div id="x"></div>');
 }
@@ -325,7 +380,7 @@ function correction(c){
 async function corriger(b){
  const k=S.casEnCours,reponse=$('rep').value;if(!reponse.trim())return alert('Écris ta réponse avant de la faire corriger.');
  b.disabled=true;b.textContent='Correction en cours…';
- try{const c=await api('corriger',{sujet:k.sujet,reponse});k.brouillon=$('rep')?.value??reponse;k.correction=c;k.maj=Date.now();S.historique=[{date:jour(),titre:k.sujet.titre||'Cas bloc '+k.bloc,note:c.note_estimee},...S.historique].slice(0,20);garderLocal();sync();majNavigation();if($('x'))$('x').innerHTML=correction(c)}
+ try{const c=await api('corriger',{sujet:k.sujet,reponse});k.brouillon=$('rep')?.value??reponse;k.correction=c;k.maj=Date.now();S.historique=[{date:jour(),titre:k.sujet.titre||'Cas bloc '+k.bloc,note:c.note_estimee},...S.historique].slice(0,20);garderLocal();sync();majNavigation();if($('x'))$('x').innerHTML='<div class="celebrate">'+correction(c)+'</div>'}
  catch(e){alert(e.message)}
  b.disabled=false;b.textContent='Corriger ma réponse';
 }
