@@ -10,7 +10,7 @@ async function base(chemin, method = 'GET', body, prefer) {
   return t ? JSON.parse(t) : null;
 }
 
-async function ia(consigne, modele = 'gemini-2.5-flash') {
+async function ia(consigne, modele = 'gemini-3.5-flash-lite') {
   const host = 'https://generativelanguage.' + 'googleapis.com';
   const url = `${host}/v1beta/models/${modele}:generateContent?key=${E.GEMINI_API_KEY}`;
   const r = await fetch(url, {
@@ -52,12 +52,12 @@ ${String(b.texte).slice(0, 60000)}`);
 {"contexte":"","annexes":[{"titre":"","texte":"","graphique":{"labels":[""],"valeurs":[0]}}],"consigne":""}
 ("graphique" : null si l'annexe n'en a pas)
 NOTIONS :
-${String(b.notions).slice(0, 20000)}`, 'gemini-2.5-pro');
+${String(b.notions).slice(0, 20000)}`, 'gemini-3.5-flash');
     } else if (b.action === 'corriger') {
       out = await ia(`Corrige cette réponse d'un étudiant de BTS SP3S, avec bienveillance et exigence. N'invente aucune donnée. JSON :
 {"reussi":[""],"manque":[""],"notions":[""],"structure":"conseil de rédaction","modele":"plan de réponse attendu"}
 SUJET : ${JSON.stringify(b.sujet)}
-RÉPONSE : ${String(b.reponse).slice(0, 15000)}`, 'gemini-2.5-pro');
+RÉPONSE : ${String(b.reponse).slice(0, 15000)}`, 'gemini-3.5-flash');
     }
     res.json(out);
   } catch (e) {
