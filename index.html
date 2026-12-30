@@ -66,10 +66,10 @@ const $=id=>document.getElementById(id);
 const H=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const navAct=id=>document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('act',b.id===id));
 const show=(h,tab='')=>{if(tab)navAct(tab);m.innerHTML=h;scrollTo(0,0)};
-const liste=a=>'<ul>'+(a||[]).map(x=>`<li>${H(x)}</li>`).join('')+'</ul>';
+const liste=a=>'<ul>'+(a||new Array()).map(x=>`<li>${H(x)}</li>`).join('')+'</ul>';
 const opts=o=>Object.entries(o).map(([k,v])=>`<option value="${k}">${k.includes('.')?k+' — ':''}${v}</option>`).join('');
 
-let C=[],S={xp:0,q:{},min:{},maitrise:{},casEnCours:null},moi={},prete=false;
+let C=new Array(),S={xp:0,q:{},min:{},maitrise:{},casEnCours:null},moi={},prete=false;
 try{moi=JSON.parse(localStorage.moi)||{}}catch(e){}
 
 async function api(action,o={}){
@@ -83,7 +83,7 @@ const jour=(n=0)=>new Date(Date.now()-n*864e5).toLocaleDateString('sv');
 
 async function charger(){
   const d=await api('charger');
-  C=d.cours||[];
+  C=d.cours||new Array();
   S={xp:0,q:{},min:{},maitrise:{},casEnCours:null,...(d.suivi||{})};
   prete=true;
 }
@@ -97,7 +97,7 @@ async function entrer(){
 }
 setInterval(()=>{if(prete&&!document.hidden){S.min[jour()]=(S.min[jour()]||0)+1;sync()}},60000);
 
-const tous=(cle,f='')=>C.filter(c=>c.sous_bloc.startsWith(f)).flatMap(c=>(c.fiche[cle]||[]).map((x,i)=>({...x,id:c.id+'-'+i,sb:c.sous_bloc,coursTitre:c.titre})));
+const tous=(cle,f='')=>C.filter(c=>c.sous_bloc.startsWith(f)).flatMap(c=>(c.fiche[cle]||new Array()).map((x,i)=>({...x,id:c.id+'-'+i,sb:c.sous_bloc,coursTitre:c.titre})));
 
 function accueil(){
   if(!prete)return login();
