@@ -11,7 +11,7 @@ async function base(chemin, method = 'GET', body, prefer) {
 }
 
 async function ia(consigne, modele = 'gemini-2.5-flash') {
-  const host = 'https://googleapis.com';
+  const host = 'https://generativelanguage.' + 'googleapis.com';
   const url = `${host}/v1beta/models/${modele}:generateContent?key=${E.GEMINI_API_KEY}`;
   const r = await fetch(url, {
     method: 'POST',
