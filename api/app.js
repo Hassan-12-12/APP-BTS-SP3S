@@ -238,6 +238,61 @@ ${cours}`;
         out = await ia(demande);
         out.annexes = [...(out.annexes || []), { titre: 'Recherche internet indisponible', texte: 'Ce cas a été créé sans recherche.' }];
       }
+
+} else if (b.action === 'modifier_cours') {
+      const id = Number(b.id);
+      const c = (await base('cours?select=fiche&id=eq.' + id))[0];
+      if (!c || !visible(c, pseudo) || (c.fiche.auteur !== pseudo && !admin)) return res.status(403).json({ erreur: 'Modification réservée au propriétaire' });
+      const titre = String(b.titre || '').trim().slice(0, 180);
+      const bloc = String(b.sous_bloc || '');
+      if (!titre || !BLOCS_SP3S.includes(bloc) || !b.fiche || typeof b.fiche !== 'object') throw new Error('Titre, bloc ou contenu manquant');
+      const fiche = { ...c.fiche, ...b.fiche, auteur: c.fiche.auteur, prive: c.fiche.prive, texte_source: c.fiche.texte_source, fichier_nom: c.fiche.fichier_nom };
+      const maj = await base('cours?id=eq.' + id, 'PATCH', { titre, sous_bloc: bloc, fiche }, 'return=representation');
+      if (!maj?.length) throw new Error('La base a refusé la modification (droit UPDATE sur la table cours)');
+
+    } else if (b.action === 'modifier_ia') {
+      out = { fiche: await ia(`Voici une fiche de révision en JSON. Applique uniquement la demande, recopie tout le reste à l'identique et garde la même structure. N'invente rien. Réponds avec la fiche complète en JSON.
+DEMANDE : ${String(b.demande || '').slice(0, 2000)}
+FICHE : ${JSON.stringify(b.fiche).slice(0, 60000)}`) };
+
+    } else if (b.action === 'visibilite') {
+      const table = b.doc ? 'bibliotheque_documents' : 'cours';
+      const id = Number(b.id), prive = Boolean(b.prive);
+      const x = (await base(`${table}?select=*&id=eq.${id}`))[0];
+      const info = b.doc ? x : x?.fiche;
+      if (!info || (!admin && info.auteur !== pseudo)) return res.status(403).json({ erreur: 'Réservé au propriétaire' });
+      if (prive && !admin) return res.status(403).json({ erreur: 'Un partage public est définitif' });
+      const maj = await base(`${table}?id=eq.${id}`, 'PATCH', b.doc ? { prive } : { fiche: { ...x.fiche, prive } }, 'return=representation');
+      if (!maj?.length) throw new Error('La base a refusé la modification (droit UPDATE)');
+
+    } else if (b.action === 'guide') {
+      out = await ia(`Tu es un tuteur de BTS SP3S. Guide l'étudiant dans cet exercice UNE étape à la fois. Au début, annonce brièvement les étapes puis pose la première question. Ensuite, dis ce qui est juste ou faux dans sa réponse, corrige avec bienveillance, puis passe à la suite. Ne donne la solution d'une étape que s'il la demande. N'invente aucune donnée absente de l'énoncé. JSON : {"reponse":""}
+MATIÈRE : ${String(b.matiere).slice(0, 40)}
+PRÉCISIONS : ${String(b.info || '').slice(0, 1000)}
+ÉNONCÉ : ${String(b.enonce).slice(0, 15000)}
+ÉCHANGES : ${JSON.stringify((b.historique || []).slice(-12)).slice(0, 12000)}
+MESSAGE : ${String(b.message || "Commençons l'exercice.").slice(0, 4000)}`);
+
+    } else if (b.action === 'mise_web') {
+      const cours = await memoire(pseudo, '&sous_bloc=eq.1.4', 20000);
+      const demande = `Crée une nouvelle mise en situation BTS SP3S, compétence 1.4 (relation client et fidélisation), inspirée de tendances réelles et récentes du secteur sanitaire et social en France. Entreprise fictive, 4 annexes chiffrées cohérentes dont 2 avec graphique. Indique que les chiffres de l'entreprise sont fictifs. Réponds uniquement en ${FORMAT_CAS}
+COURS :
+${cours}`;
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${E.GEMINI_API_KEY}`, {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: demande }] }], tools: [{ google_search: {} }] })
+        });
+        const d = await r.json();
+        const c = d.candidates?.[0];
+        const t = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+        out = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+        const sources = (c.groundingMetadata?.groundingChunks || []).map(x => x.web && `${x.web.title} : ${x.web.uri}`).filter(Boolean).slice(0, 5);
+        out.annexes = [...(out.annexes || []), { titre: sources.length ? 'Sources consultées' : 'Créé sans source internet', texte: sources.join('\n') }];
+      } catch (e) {
+        out = await ia(demande);
+        out.annexes = [...(out.annexes || []), { titre: 'Recherche internet indisponible', texte: 'Ce cas a été créé sans recherche.' }];
+      }
       
     } else if (b.action === 'supprimer') {
       const c = (await base('cours?select=fiche&id=eq.' + Number(b.id)))[0];
