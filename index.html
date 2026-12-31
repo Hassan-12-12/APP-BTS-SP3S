@@ -54,6 +54,12 @@ textarea{resize:vertical;min-height:120px}
 @media(prefers-color-scheme:dark){.p,.p:hover:not(:disabled){color:#14102B}}
 .ok,.ok:disabled{background:var(--success-bg);color:var(--success);border-color:var(--success);opacity:1}
 .ko,.ko:disabled{background:var(--danger-bg);color:var(--danger);border-color:var(--danger);opacity:1}
+.champ-mdp{position:relative;display:flex;align-items:center;width:100%;margin:5px 0}
+.champ-mdp input{margin:0;padding-right:48px}
+.oeil-mdp{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;padding:6px 8px;font-size:1rem;line-height:1;width:auto;margin:0}
+.util-ligne{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.util-actions{display:flex;gap:8px;flex-wrap:wrap}
+.util-stats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
 .piste{height:7px;background:var(--surface-soft);border-radius:99px;overflow:hidden;margin:6px 0 16px}
 .piste div{height:100%;background:var(--primary);border-radius:99px;transition:width .9s var(--ease-out)}
 .bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -89,25 +95,20 @@ pre{white-space:pre-wrap;font:inherit}
 summary{cursor:pointer;font-weight:600}
 details[open] summary{color:var(--primary);margin-bottom:10px}
 #etatCopie{font-size:.82rem;color:var(--muted)}
-/* Barre de lecture */
 #readProgress{position:fixed;z-index:40;top:env(safe-area-inset-top,0px);left:0;width:100%;height:3px;pointer-events:none;opacity:0}
 #readProgress.on{opacity:1}
 #readProgress span{display:block;height:100%;background:var(--primary);transform:scaleX(0);transform-origin:left}
-/* Apparition au défilement */
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .55s var(--ease-out),transform .55s var(--ease-out)}
 .reveal.is-visible{opacity:1;transform:none}
-/* Flashcards 3D : les deux faces partagent la même cellule, la carte grandit avec le texte */
 .flash-stage{perspective:1200px;margin:12px 0;cursor:pointer}
 .flash-inner{display:grid;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.2,.7,.2,1)}
 .flash-stage.is-flipped .flash-inner{transform:rotateY(180deg)}
 .flash-side{grid-area:1/1;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:28px;border:1px solid var(--line);border-radius:22px;background:var(--surface);box-shadow:var(--shadow);backface-visibility:hidden;-webkit-backface-visibility:hidden;text-align:center;font-size:1.15rem;font-weight:600}
 .flash-side.back{transform:rotateY(180deg);background:var(--success-bg);border-color:var(--success)}
-/* Célébration */
 .celebrate{position:relative;animation:pop .55s var(--ease-out) both}
 .celebrate:after{content:"";position:absolute;inset:-4px;border:2px solid var(--success);border-radius:22px;pointer-events:none;animation:halo .9s ease-out both}
 @keyframes pop{from{opacity:0;transform:scale(.95)}60%{transform:scale(1.015)}to{opacity:1;transform:none}}
 @keyframes halo{from{opacity:.8;transform:scale(.97)}to{opacity:0;transform:scale(1.04)}}
-/* Navigation */
 nav{position:fixed;z-index:20;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,760px);display:grid;grid-template-columns:repeat(6,1fr);padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .nav-track{position:absolute;left:12px;right:12px;top:8px;bottom:calc(8px + env(safe-area-inset-bottom));pointer-events:none}
 .nav-indicator{display:block;width:16.666%;height:100%;border-radius:14px;background:var(--primary-soft);opacity:0;transition:transform .4s var(--ease-out),opacity .2s}
@@ -119,7 +120,6 @@ nav button svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.6;fill:
 .dot[hidden]{display:none}
 @media(max-width:620px){.bento,.course-grid{grid-template-columns:1fr}body{padding-left:15px;padding-right:15px}.c{padding:17px}.ring{width:96px;height:96px;flex-basis:96px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
-/* Notions clés */
 .notions{display:grid;gap:12px;margin:12px 0}
 .notion{margin:0;padding:0;overflow:hidden;border-left:5px solid var(--n)}
 .notion:nth-child(4n+1){--n:var(--b1)}.notion:nth-child(4n+2){--n:var(--b2)}.notion:nth-child(4n+3){--n:var(--b3)}.notion:nth-child(4n){--n:var(--b4)}
@@ -134,7 +134,6 @@ nav button svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.6;fill:
 .notion[open] summary:after{transform:rotate(45deg)}
 .notion p{margin:0;padding:0 18px 18px 66px;line-height:1.8;animation:deplie .4s var(--ease-out)}
 @keyframes deplie{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
-/* Menus QCM et cartes */
 .menu{padding:0;overflow:hidden;border-left:5px solid var(--k)}
 .menu summary{display:flex;align-items:center;gap:12px;padding:16px;list-style:none}
 .menu summary::-webkit-details-marker{display:none}
@@ -186,9 +185,30 @@ const H=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 const teinte=sb=>`--k:var(--${/^[1-4]/.test(sb)?'b'+sb[0]:'bg'})`;
 const calme=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* Présentation et mouvement */
+function equiperMdp(racine=document){
+ racine.querySelectorAll('input[type="password"]').forEach(inp=>{
+  if(inp.dataset.oeilOk)return;
+  inp.dataset.oeilOk='1';
+  const wrap=document.createElement('div');
+  wrap.className='champ-mdp';
+  inp.parentNode.insertBefore(wrap,inp);
+  wrap.appendChild(inp);
+  const btn=document.createElement('button');
+  btn.type='button';
+  btn.className='oeil-mdp';
+  btn.setAttribute('aria-label','Afficher ou masquer le mot de passe');
+  btn.textContent='👁️';
+  btn.onclick=()=>{
+   const voir=inp.type==='password';
+   inp.type=voir?'text':'password';
+   btn.textContent=voir?'🙈':'👁️';
+  };
+  wrap.appendChild(btn);
+ });
+}
+
 let revealObserver=null;
-const show=h=>{quitter();$('m').innerHTML=h;scrollTo({top:0,behavior:'instant'});enhanceView()};
+const show=h=>{quitter();$('m').innerHTML=h;equiperMdp($('m'));scrollTo({top:0,behavior:'instant'});enhanceView()};
 function animer(el){
  el.querySelectorAll('.piste div').forEach(d=>{const w=d.dataset.w;if(w!==undefined)requestAnimationFrame(()=>d.style.width=w)});
  el.querySelectorAll('.compte').forEach(animateNumber);
@@ -196,19 +216,18 @@ function animer(el){
 }
 function enhanceView(){
  const root=$('m');
+ equiperMdp(root);
  $('readProgress').classList.toggle('on',!!root.querySelector('article,#rep'));
  if(revealObserver)revealObserver.disconnect();
  const cibles=root.querySelectorAll('.c,.chapter,.stat');
  if(!('IntersectionObserver' in window)||calme()){animer(root);updateReadProgress();return}
  root.querySelectorAll('.piste div').forEach(d=>{d.dataset.w=d.style.width;d.style.width='0%'});
- /* seuil 0 : un très long bloc (texte intégral, corrigé) doit aussi apparaître */
  revealObserver=new IntersectionObserver(es=>es.forEach(e=>{
   if(!e.isIntersecting)return;
   e.target.classList.add('is-visible');animer(e.target);revealObserver.unobserve(e.target);
   setTimeout(()=>{e.target.classList.remove('reveal','is-visible');e.target.style.transitionDelay=''},900);
  }),{threshold:0,rootMargin:'0px 0px -30px 0px'});
  cibles.forEach((el,i)=>{el.classList.add('reveal');el.style.transitionDelay=(i%4)*60+'ms';revealObserver.observe(el)});
- /* barres placées hors d'une carte */
  root.querySelectorAll('.piste').forEach(p=>{if(!p.closest('.reveal'))animer(p.parentElement)});
  updateReadProgress();
 }
@@ -231,6 +250,9 @@ const melange=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])
 const jour=(n=0)=>new Date(Date.now()-n*864e5).toLocaleDateString('sv');
 const vide=()=>({xp:0,q:{},min:{},f:{},fiches:{},rev:{},casEnCours:null,historique:[]});
 let C=[],D=[],L=[],imports=[],S=vide(),moi={},prete=false,file=Promise.resolve(),attente,authMode='connexion';
+let admin=false,minuteur,micro,texteAnglais='',discussion=[],cacheUsers=[];
+const peutSupprimer=(prive,auteur)=>admin||(Boolean(prive)&&auteur===moi.prenom);
+
 try{const sauvegarde=JSON.parse(localStorage.getItem('moi')||'null');moi=sauvegarde&&typeof sauvegarde==='object'?{prenom:String(sauvegarde.prenom||'').trim().toLowerCase(),mdp:String(sauvegarde.mdp||'')}:{}}catch(e){moi={}}
 async function api(action,o={}){
  const r=await fetch('/api/app',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...moi,...o})});
@@ -238,7 +260,6 @@ async function api(action,o={}){
  if(!r.ok)throw new Error(d.erreur);
  return d;
 }
-/* Les sauvegardes partent l'une après l'autre pour qu'une ancienne n'écrase pas une récente. */
 function sync(){
  file=file.then(()=>api('suivi',{data:S})).then(()=>etatCopie('Copie enregistrée'),()=>etatCopie('Pas encore enregistrée en ligne, gardée sur cet appareil'));
  return file;
@@ -292,7 +313,7 @@ async function inscrire(){
   await charger();accueil();
  }catch(e){$('loginMsg').textContent=e.message;if(b){b.disabled=false;b.textContent='Créer mon espace'}}
 }
-function sortir(){discussion=[];localStorage.removeItem('moi');moi={};prete=false;S=vide();C=[];majNavigation();login()}
+function sortir(){discussion=[];localStorage.removeItem('moi');moi={};admin=false;prete=false;S=vide();C=[];majNavigation();login()}
 function changerProfil(){if(confirm('Te déconnecter pour changer de profil ?'))sortir()}
 function setActive(tab){
  document.querySelectorAll('nav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
@@ -321,7 +342,49 @@ function accueil(){
  </div><button class="quiet" onclick="sortir()">Déconnexion</button>`);
  majNavigation();
 }
-const marque=f=>!f?.a_texte&&!f?.texte_source?'Fiche disponible':/\.pdf$/i.test(f.fichier_nom||'')?'PDF mémorisé':'Texte mémorisé';
+
+function rendreUsers(filtre=''){
+ const box=$('listeUsers');if(!box)return;
+ const q=String(filtre||'').trim().toLowerCase();
+ const total=cacheUsers.length;
+ const suspendus=cacheUsers.filter(u=>u.bloque).length;
+ const actifs=total-suspendus;
+ const stats=$('statsUsers');
+ if(stats)stats.innerHTML=`<span class="badge">Total : ${total}</span><span class="badge ok">Actifs : ${actifs}</span><span class="badge ko">Suspendus : ${suspendus}</span>`;
+ const rows=cacheUsers.filter(u=>!q||String(u.prenom||'').toLowerCase().includes(q));
+ if(!rows.length){box.innerHTML='<p class="small">Aucun compte trouvé.</p>';return}
+ box.innerHTML=rows.map(u=>`<div class="util-ligne">
+  <div><strong>${H(u.prenom)}</strong> ${u.bloque?'<span class="badge ko">Suspendu</span>':'<span class="badge ok">Actif</span>'}<br><small>${u.xp||0} XP</small></div>
+  <div class="util-actions"><button type="button" onclick="toggleBlocage('${H(u.prenom)}',${!u.bloque})">${u.bloque?'Réactiver':'Suspendre'}</button><button type="button" class="ko" onclick="supprimerCompte('${H(u.prenom)}')">Supprimer</button></div>
+ </div>`).join('');
+}
+window.utilisateursAdmin=async()=>{
+ if(!admin)return;
+ show(`<div class="article"><button class="q" onclick="accueil()">← Retour</button><h1>Comptes inscrits</h1>
+  <div class="c">
+   <label for="filtreUsers"><strong>Rechercher</strong></label>
+   <input id="filtreUsers" type="search" placeholder="Identifiant…" oninput="rendreUsers(this.value)">
+   <div class="util-stats" id="statsUsers"></div>
+   <div id="listeUsers">Chargement…</div>
+  </div>
+ </div>`);
+ try{
+  const d=await api('lister_utilisateurs');
+  cacheUsers=d.utilisateurs||[];
+  rendreUsers($('filtreUsers')?.value||'');
+ }catch(e){
+  if($('listeUsers'))$('listeUsers').textContent=e.message;
+ }
+};
+window.toggleBlocage=async(cible,bloque)=>{
+ if(!confirm(`${bloque?'Suspendre':'Réactiver'} « ${cible} » ?`))return;
+ try{await api('toggle_blocage_utilisateur',{cible,bloque});utilisateursAdmin()}catch(e){alert(e.message)}
+};
+window.supprimerCompte=async(cible)=>{
+ if(!confirm(`Supprimer « ${cible} » ?`))return;
+ try{await api('supprimer_utilisateur',{cible});utilisateursAdmin()}catch(e){alert(e.message)}
+};
+
 function cours(){
  setActive('cours');if(!prete)return login();
  imports=[];
@@ -384,7 +447,7 @@ function afficherBibliotheque(recherche=''){
  const docs=D.map(d=>({...d,type:d.type_document,bloc:d.sous_bloc,kind:'document'}));
  const items=[...cours,...docs].filter(d=>(filtre==='tous'||d.type===filtre)&&(!q||[d.titre,d.fichier,d.sous_bloc,d.type].join(' ').toLowerCase().includes(q)));
  if(!items.length)root.innerHTML='<div class="c vide-etat"><p>Aucun document ne correspond à cette recherche.</p></div>';
- else root.innerHTML='<div class="course-grid">'+items.map(d=>`<div class="c course-card" style="${teinte(d.bloc||d.sous_bloc||'')}"><span class="badge">${H(d.bloc||d.sous_bloc||'Document')} · ${H(SB[d.bloc||d.sous_bloc]||nomsTypes[d.type]||'')}</span><h3>${H(d.titre)}</h3><span class="pdf-mark">${d.kind==='cours'?'Fiche de révision':H(nomsTypes[d.type]||d.type)} · ${d.prive?'Privé':'Public'}</span>${d.kind==='cours'?`<label class="small" for="statut${d.id}">Mon avancement</label><select id="statut${d.id}" onchange="changerStatutFiche(${d.id},this.value)"><option value="a_decouvrir" ${(S.fiches?.[d.id]||'a_decouvrir')==='a_decouvrir'?'selected':''}>À découvrir</option><option value="en_cours" ${S.fiches?.[d.id]==='en_cours'?'selected':''}>En cours</option><option value="maitrise" ${S.fiches?.[d.id]==='maitrise'?'selected':''}>Maîtrisée</option></select>`:''}<div class="course-actions">${d.kind==='cours'?`<button class="p" onclick="fiche(${d.index})">Ouvrir la fiche</button>`:`<button class="p" onclick="ouvrirDocument(${d.id})">Consulter</button>`}${admin||d.auteur===moi.prenom?`<button onclick="${d.kind==='cours'?`suppr(${d.id})`:`supprimerDocument(${d.id})`}">Supprimer</button>`:''}</div></div>`).join('')+'</div>';
+ else root.innerHTML='<div class="course-grid">'+items.map(d=>`<div class="c course-card" style="${teinte(d.bloc||d.sous_bloc||'')}"><span class="badge">${H(d.bloc||d.sous_bloc||'Document')} · ${H(SB[d.bloc||d.sous_bloc]||nomsTypes[d.type]||'')}</span><h3>${H(d.titre)}</h3><span class="pdf-mark">${d.kind==='cours'?'Fiche de révision':H(nomsTypes[d.type]||d.type)} · ${d.prive?'Privé':'Public'}</span>${d.kind==='cours'?`<label class="small" for="statut${d.id}">Mon avancement</label><select id="statut${d.id}" onchange="changerStatutFiche(${d.id},this.value)"><option value="a_decouvrir" ${(S.fiches?.[d.id]||'a_decouvrir')==='a_decouvrir'?'selected':''}>À découvrir</option><option value="en_cours" ${S.fiches?.[d.id]==='en_cours'?'selected':''}>En cours</option><option value="maitrise" ${S.fiches?.[d.id]==='maitrise'?'selected':''}>Maîtrisée</option></select>`:''}<div class="course-actions">${d.kind==='cours'?`<button class="p" onclick="fiche(${d.index})">Ouvrir la fiche</button>`:`<button class="p" onclick="ouvrirDocument(${d.id})">Consulter</button>`}${peutSupprimer(d.prive,d.auteur)?`<button onclick="${d.kind==='cours'?`suppr(${d.id})`:`supprimerDocument(${d.id})`}">Supprimer</button>`:''}</div></div>`).join('')+'</div>';
  const hist=$('historiqueImports');if(hist)hist.innerHTML=L.length?L.slice(0,12).map(x=>`<p><strong>${new Date(x.cree).toLocaleString('fr-FR')}</strong> · ${x.total_documents} document(s) · ${x.total_cours} fiche(s) · ${x.total_referentiels} référentiel(s) · ${x.total_exercices+x.total_corriges+x.total_complements} autre(s) · ${x.nb_erreurs} erreur(s) · ${H(x.statut)}</p>`).join(''):'<p class="small">Aucun import pour le moment.</p>';
 }
 function changerStatutFiche(id,valeur){S.fiches=S.fiches||{};S.fiches[id]=valeur;sync()}
@@ -552,8 +615,6 @@ async function corriger(b){
  catch(e){alert(e.message)}
  b.disabled=false;b.textContent='Corriger ma réponse';
 }
-/* Chronomètre, enregistrement, voix */
-let admin=false,minuteur,micro,texteAnglais='',discussion=[];
 function quitter(){clearInterval(minuteur);if(micro&&micro.state==='recording')micro.stop();window.speechSynthesis?.cancel()}
 function chrono(minutes){
  clearInterval(minuteur);const fin=Date.now()+minutes*60000;
@@ -594,12 +655,10 @@ function ecouter(){
  speechSynthesis.cancel();
  (texteAnglais.match(/[^.!?\n]+[.!?]*/g)||[]).forEach(p=>{const u=new SpeechSynthesisUtterance(p);u.lang='en-GB';u.rate=.9;speechSynthesis.speak(u)});
 }
-/* Carte mentale */
 function carteMentale(c){
  const b=(c.fiche.chapitres||[]);if(!b.length)return'';
  return`<div class="c"><h3>Carte mentale</h3><div class="centre">${H(c.titre)}</div><div class="branches">${b.map((x,i)=>`<details style="--n:var(--b${i%4+1});--i:${i}"><summary>${H(x.titre)}</summary>${liste(x.points_cles)}</details>`).join('')}</div></div>`;
 }
-/* Révision espacée : une erreur revient le lendemain, puis après 2, 4 et 8 jours */
 function planifier(cle,juste){
  const r=S.rev[cle];
  if(!juste)S.rev[cle]={i:1,d:jour(-1)};
@@ -608,7 +667,6 @@ function planifier(cle,juste){
 const dus=(cle,p)=>tous(cle).filter(x=>S.rev[p+x.id]&&S.rev[p+x.id].d<=jour());
 function revoirQuiz(){setActive('quiz');serie=melange(dus('qcm','q:'));pos=0;score=0;question()}
 function revoirCartes(){setActive('flash');paquet=melange(dus('notions','f:'));n=0;dos=false;carte()}
-/* Assistant */
 function assistant(){
  setActive('ia');if(!prete)return login();
  show(`<div class="article"><span class="badge">Assistant</span><h1>Pose ta question</h1><p class="small">Il s’appuie sur les cours que tu peux voir. Il ne cherche pas sur internet et peut se tromper.</p><div id="fil">${discussion.map(m=>`<div class="c bulle ${m.de}"><p style="white-space:pre-wrap">${H(m.texte)}</p>${m.source?`<small>Source : ${H(m.source)}</small>`:''}</div>`).join('')}</div><textarea id="question" rows="3" style="min-height:80px" placeholder="Ex. : quelle différence entre besoin et demande ?"></textarea><button class="p" onclick="demander(this)">Envoyer</button></div>`);
@@ -629,7 +687,6 @@ if(moi.prenom&&moi.mdp)charger().then(accueil,e=>{moi={};localStorage.removeItem
 </style>
 <script>
 (()=>{
-/* ---------- Dictée vocale ---------- */
 const Reco=window.SpeechRecognition||window.webkitSpeechRecognition;
 let reco=null;
 window.dicter=(id,b)=>{
@@ -657,7 +714,6 @@ quitter=()=>{if(reco){reco.abort();reco=null}quitter0()};
 const assistant0=assistant;
 assistant=()=>{assistant0();micro_('question')};
 
-/* ---------- Boutons retour ---------- */
 const retour=action=>$('m').insertAdjacentHTML('afterbegin',`<button class="retour" onclick="${action}">← Retour</button>`);
 let origQ="choix('quiz')",origF="choix('flash')";
 const surAccueil=()=>document.querySelector('nav .active')?.dataset.tab==='accueil';
@@ -673,7 +729,6 @@ ouvrirDocument=async id=>{await doc0(id);if($('m').querySelector('article'))reto
 voir=()=>{voir0();retour('cas()')};
 oral=()=>{oral0();retour('voir()')};
 
-/* ---------- Bibliothèque : filtre par bloc et matière ---------- */
 let bloc='',recherche='',categorie='tous';
 const biblio0=afficherBibliotheque,cours0=cours;
 afficherBibliotheque=(q='')=>{
@@ -696,11 +751,9 @@ cours=()=>{
  afficherBibliotheque(recherche);
 };
 
-/* ---------- Prévisualisation modifiable ---------- */
 const SECTIONS={carte:'Carte mentale',introduction:'Introduction',resume:'Synthèse',retenir:'À retenir',pieges:'Pièges d’examen',exemple_sp3s:'Exemple SP3S',notions:'Notions clés et flashcards',qcm:'QCM'};
 const rendu0=renduImport,maj0=majImport,valider0=validerImports,carteM0=carteMentale;
 carteMentale=c=>c.fiche.sans_carte?'':carteM0(c);
-/* corrige aussi la consigne, qui perdait le curseur à chaque lettre */
 majImport=el=>{
  if(!['consigne','vis'].includes(el.dataset.field))return maj0(el);
  const d=imports[el.dataset.i];if(d)d[el.dataset.field]=el.value;
@@ -743,9 +796,8 @@ validerImports=async b=>{
 };
 })();
 </script>
- <script>
+<script>
 (()=>{
-/* ---------- Masquer / afficher les fiches ---------- */
 let masque=true;
 const appliquer=()=>{
  const l=$('listeBibli'),b=$('btnMasque');if(!l||!b)return;
@@ -760,7 +812,6 @@ cours=()=>{
  appliquer();
 };
 
-/* ---------- Rappel de révision dans l'agenda ---------- */
 const TITRE='C’est l’heure de réviser !';
 function reglage(){
  const h=$('rappelHeure').value;if(!h){alert('Choisis une heure.');return null}
@@ -802,10 +853,8 @@ enhanceView=()=>{
 if($('m').querySelector('.ring'))accueil();
 })();
 </script>
-<!-- AJOUTS 3 : à coller sous les deux premiers blocs, juste avant </body> -->
 <script>
 (()=>{
-/* ---------- Modifier une fiche validée ---------- */
 let br=null;
 const lignes=a=>[].concat(a||[]).join('\n');
 const tableau=t=>t.split('\n').map(x=>x.trim()).filter(Boolean);
@@ -857,7 +906,6 @@ window.enregistrerFiche=async b=>{
   const id=br.id,ancienne=C.find(c=>c.id===id).fiche;
   await api('modifier_cours',{id,titre:br.titre,sous_bloc:br.bloc,fiche:br.fiche});
   await charger();
-  /* effacer l'avancement des QCM ou notions qui ont changé */
   const neuve=C.find(c=>c.id===id);
   [['qcm',S.q,'q:'],['notions',S.f,'f:']].forEach(([cle,suivi,p])=>{
    if(JSON.stringify(ancienne[cle])===JSON.stringify(neuve.fiche[cle]))return;
@@ -873,7 +921,6 @@ fiche=i=>{
  if(admin||C[i].fiche.auteur===moi.prenom)$('m').querySelector('article h1').insertAdjacentHTML('afterend',`<button class="p" onclick="editerFiche(${i})">Modifier la fiche</button>`);
 };
 
-/* ---------- Suppression multiple ---------- */
 let selection=false;
 const biblio2=afficherBibliotheque;
 const coches=()=>[...document.querySelectorAll('#listeBibli .course-card')].filter(c=>c.style.display!=='none').map(c=>c.querySelector('.choisir')).filter(Boolean);
@@ -905,7 +952,6 @@ window.supprimerSelection=async b=>{
 </script>
 <script>
 (()=>{
-/* ---------- Sections masquées ou vides : jamais affichées ---------- */
 const fiche3=fiche;
 fiche=i=>{
  const c=C[i],orig=c.fiche,f={...orig};
@@ -913,7 +959,6 @@ fiche=i=>{
  c.fiche=f;try{fiche3(i)}finally{c.fiche=orig}
 };
 
-/* ---------- Privé vers public (retour en privé : admin seulement) ---------- */
 const biblio3=afficherBibliotheque;
 afficherBibliotheque=(q='')=>{
  biblio3(q);
@@ -936,7 +981,6 @@ window.visibilite=async(id,doc,prive,b)=>{
 </script>
 <script>
 (()=>{
-/* ---------- Nombre de fiches et de documents par matière ---------- */
 const cours4=cours;
 cours=()=>{
  cours4();const liste=$('listeBibli');if(!liste)return;
@@ -974,7 +1018,6 @@ cours=()=>{
 </style>
 <script>
 (()=>{
-/* ---------- Thème clair / sombre ---------- */
 const racine=document.documentElement;
 let theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 const libelle=()=>theme==='dark'?'☀️ Clair':'🌙 Sombre';
@@ -984,7 +1027,6 @@ const bouton=()=>{if(!$('m').querySelector('.theme'))$('m').insertAdjacentHTML('
 const vue5=enhanceView;enhanceView=()=>{bouton();vue5()};
 bouton();
 
-/* ---------- Onglet Cours ---------- */
 let histo=localStorage.getItem('histoMasque')==='1';
 const etapes=()=>{const n=!imports.length?0:imports.some(d=>d.preview&&!d.done)?2:1;document.querySelectorAll('.etapes span').forEach((e,i)=>e.classList.toggle('actif',i===n))};
 const appliquerHisto=()=>{const h=$('historiqueImports'),b=$('btnHisto');if(!h||!b)return;h.style.display=histo?'none':'';b.textContent=histo?'Afficher l’historique':'Masquer l’historique'};
@@ -1018,11 +1060,9 @@ validerImports=async b=>{const n=C.length+D.length;await valide5(b);if(C.length+
 </style>
 <script>
 (()=>{
-/* ---------- Filtrer ou chercher rouvre les fiches ---------- */
 const ouvrir=e=>{if(e.target.closest('#rechercheBibli,#filtreBloc,#filtreBibli,.puces button')&&$('listeBibli')?.style.display==='none'&&(e.type!=='click'||e.target.closest('.puces')))basculerFiches()};
 ['input','change','click'].forEach(t=>document.addEventListener(t,ouvrir));
 
-/* ---------- Exercices guidés ---------- */
 const MATIERES={'3':'Bloc 3','4':'Bloc 4','1.4':'Compétence 1.4'};
 const mic=id=>`<button type="button" class="mic" onclick="dicter('${id}',this)">🎤 Dicter</button>`;
 const cas0=cas;
@@ -1061,7 +1101,6 @@ window.demarrerExo=async b=>{
   const f=$('exFichier').files[0];
   const enonce=(f?await lire(f.name,await f.arrayBuffer()):$('exTexte').value).trim().slice(0,15000);
   if(enonce.length<30)throw new Error('Ajoute un document ou colle un énoncé (un scan en image ne peut pas être lu).');
-  
   S.exo={titre:f?f.name:'Mon exercice',matiere:$('exMat').value,enonce,info:$('exInfo').value,fil:[]};
   await tour('');voirExo();
  }catch(e){S.exo=ancien;alert(e.message);b.disabled=false;b.textContent='Commencer pas à pas'}
@@ -1094,7 +1133,6 @@ window.miseWeb=async b=>{
 </style>
 <script>
 (()=>{
-/* ---------- Plusieurs cas et exercices en cours ---------- */
 const PAIRES={cas:['casEnCours','autresCas'],exo:['exo','autresExos']};
 const ranger=t=>{const [a,l]=PAIRES[t],x=S[a];if(x){S[l]=[x,...(S[l]||[])];S[a]=null}return x};
 const garder=()=>{if(S.casEnCours)garderLocal();sync();majNavigation()};
@@ -1118,7 +1156,6 @@ window.oterTravail=(t,i)=>{
  garder();cas();
 };
 
-/* ---------- Onglet Cas plus visuel ---------- */
 const ICONES={'3':'🏘️','4':'💼','1.4':'🤝'};
 const carteTravail=(t,x,i)=>{
  const m=String(t==='cas'?x.bloc:x.matiere);
@@ -1132,7 +1169,6 @@ cas=()=>{
  const h=a.querySelector('h1');
  h.previousElementSibling?.remove();
  h.outerHTML='<div class="hero-cas"><h1>Mon atelier 🎯</h1><p>Choisis un défi. Tu peux en garder plusieurs en cours.</p></div>';
- /* l'ancien bandeau et l'ancien bouton de reprise sont remplacés par la liste */
  a.querySelectorAll('.e').forEach(e=>e.querySelector('[onclick="voir()"]')&&e.remove());
  a.querySelector('[onclick="voirExo()"]')?.remove();
  const grille=document.createElement('div');grille.className='tuiles';
@@ -1170,7 +1206,6 @@ cas=()=>{
 </style>
 <script>
 (()=>{
-/* ---------- QCM et cartes : culture générale, anglais, progression ---------- */
 const choix9=choix;
 choix=mode=>{
  choix9(mode);const a=$('m').querySelector('.article');if(!a)return;
@@ -1187,7 +1222,6 @@ choix=mode=>{
  });
 };
 
-/* ---------- Cartes : glisser à droite ou à gauche ---------- */
 const carte9=carte;
 carte=()=>{
  carte9();const z=$('m').querySelector('.flash-stage');if(!z)return;
@@ -1201,7 +1235,6 @@ carte=()=>{
  });
 };
 
-/* ---------- QCM : vibration et confettis ---------- */
 const repondre9=repondre,question9=question;
 repondre=k=>{navigator.vibrate?.(Number(serie[pos].bonne)===k?30:[60,40,60]);repondre9(k)};
 question=()=>{
@@ -1224,7 +1257,6 @@ question=()=>{
 </style>
 <script>
 (()=>{
-/* ---------- Emojis des blocs ---------- */
 const EMOJIS={1:'🤝',2:'📋',3:'🏘️',4:'💼'};
 const choix10=choix;
 choix=mode=>{
@@ -1232,7 +1264,6 @@ choix=mode=>{
  document.querySelectorAll('#m details.menu>summary>b').forEach(b=>{const e=EMOJIS[b.textContent.trim()];if(e)b.textContent=e});
 };
 
-/* ---------- Accueil ---------- */
 const serieJours=()=>{let n=S.min[jour()]?0:1,total=0;while(S.min[jour(n)]){total++;n++}return total};
 const vue10=enhanceView;
 enhanceView=()=>{
@@ -1263,7 +1294,6 @@ if($('m').querySelector('.ring'))accueil();
 </style>
 <script>
 (()=>{
-/* ---------- QCM et cartes ---------- */
 const choix11=choix;
 choix=mode=>{
  choix11(mode);
@@ -1280,7 +1310,6 @@ choix=mode=>{
  a.appendChild(g);
 };
 
-/* ---------- Cas : icônes sobres ---------- */
 const svg=d=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICO={
  note:svg('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>'),
@@ -1323,13 +1352,11 @@ cas=()=>{
 </style>
 <script>
 (()=>{
-/* ---------- Petite icône à côté des titres ---------- */
 const icone=e=>{const h=$('m').querySelector('.hero-cas h1');if(h)h.append(' '+e)};
 const choix12=choix,cas12=cas;
 choix=mode=>{choix12(mode);icone(mode==='quiz'?'🧠':'🃏')};
 cas=()=>{cas12();icone('🎯')};
 
-/* ---------- Onglet IA ---------- */
 const QUESTIONS=['Quelle différence entre besoin et demande ?','Comment structurer une note argumentée ?','Explique-moi la démarche qualité simplement'];
 const assistant12=assistant;
 assistant=()=>{
@@ -1348,7 +1375,6 @@ assistant=()=>{
  }else setTimeout(()=>a.querySelector('.bulle:last-child')?.scrollIntoView({block:'center'}),50);
 };
 
-/* ---------- Accueil ---------- */
 const vue12=enhanceView;
 enhanceView=()=>{
  vue12();
@@ -1377,14 +1403,12 @@ if($('m').querySelector('.ring'))accueil();
 </style>
 <script>
 (()=>{
-/* ---------- Retour en haut (ordinateur et mobile) ---------- */
 const haut=document.createElement('button');
 haut.id='haut';haut.type='button';haut.textContent='↑';haut.setAttribute('aria-label','Remonter en haut');
 haut.onclick=()=>scrollTo({top:0,behavior:calme()?'instant':'smooth'});
 document.body.appendChild(haut);
 addEventListener('scroll',()=>haut.classList.toggle('on',scrollY>400),{passive:true});
 
-/* ---------- Effets de souris (ordinateur seulement) ---------- */
 const souris=matchMedia('(hover: hover) and (pointer: fine)');
 const halo=document.createElement('span');halo.className='halo';
 let carte_=null,bouton_=null;
@@ -1413,7 +1437,6 @@ document.documentElement.addEventListener('pointerleave',()=>{lacherCarte();lach
 
 <script>
 (()=>{
-/* ---------- Mot de passe ---------- */
 window.compte=()=>{
  show(`<div class="article"><button class="q" onclick="accueil()">← Retour</button><h1>Mot de passe</h1><div class="c">
  ${admin?'<label for="cible">Identifiant à réinitialiser</label><input id="cible" autocapitalize="none" autocomplete="off">':''}
@@ -1437,8 +1460,11 @@ window.validerMdp=async b=>{
 const vue13=enhanceView;
 enhanceView=()=>{
  const sortie=$('m').querySelector('[onclick="sortir()"]');
- if(sortie)sortie.insertAdjacentHTML('beforebegin','<button type="button" class="q" onclick="compte()">Mot de passe</button>');
- if($('identifiant'))$('loginMsg').insertAdjacentHTML('beforebegin','<p class="small">Mot de passe oublié ? Demande un mot de passe provisoire à l’administrateur.</p>');
+ if(sortie){
+  if(admin&&!$('btnUsersAdmin'))sortie.insertAdjacentHTML('beforebegin','<button type="button" class="q" id="btnUsersAdmin" onclick="utilisateursAdmin()">Comptes inscrits</button>');
+  if(!$('m').querySelector('[onclick="compte()"]'))sortie.insertAdjacentHTML('beforebegin','<button type="button" class="q" onclick="compte()">Mot de passe</button>');
+ }
+ if($('identifiant')&&!$('m').querySelector('.aide-mdp'))$('loginMsg').insertAdjacentHTML('beforebegin','<p class="small aide-mdp">Mot de passe oublié ? Demande un mot de passe provisoire à l’administrateur.</p>');
  vue13();
 };
 if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth();
@@ -1446,7 +1472,6 @@ if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth
 </script>
   <script>
 (()=>{
-/* ---------- Code de secours ---------- */
 const montrer=code=>show(`<div class="article"><h1>Ton code de secours</h1><div class="c"><p class="chrono" style="font-size:1.4rem">${H(code.match(/.{4}/g).join('-'))}</p><p>Note-le ou fais une capture. Il ne sera plus affiché. Il sert si tu oublies ton mot de passe.</p><button class="p q" onclick="accueil()">Je l’ai noté</button></div></div>`);
 window.creerSecours=async()=>{
  if(!confirm('Créer un nouveau code ? L’ancien ne marchera plus.'))return;
@@ -1475,13 +1500,15 @@ const vue14=enhanceView;
 enhanceView=()=>{
  vue14();
  const m=$('m'),sortie=m.querySelector('[onclick="sortir()"]');
- if(sortie)sortie.insertAdjacentHTML('beforebegin','<button type="button" class="q" onclick="creerSecours()">Mon code de secours</button>');
+ if(sortie&&!m.querySelector('[onclick="creerSecours()"]'))sortie.insertAdjacentHTML('beforebegin','<button type="button" class="q" onclick="creerSecours()">Mon code de secours</button>');
  if($('identifiant')){
   m.querySelectorAll('p.small').forEach(p=>{if(p.textContent.startsWith('Mot de passe oublié'))p.remove()});
-  $('loginMsg').insertAdjacentHTML('beforebegin','<button type="button" class="quiet" onclick="oubli()">Mot de passe oublié ?</button>');
+  if(!m.querySelector('[onclick="oubli()"]'))$('loginMsg').insertAdjacentHTML('beforebegin','<button type="button" class="quiet" onclick="oubli()">Mot de passe oublié ?</button>');
  }
+ equiperMdp(m);
 };
 if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth();
+equiperMdp(document);
 })();
 </script>
 </body>
