@@ -903,5 +903,36 @@ window.supprimerSelection=async b=>{
 };
 })();
 </script>
+<script>
+(()=>{
+/* ---------- Sections masquées ou vides : jamais affichées ---------- */
+const fiche3=fiche;
+fiche=i=>{
+ const c=C[i],orig=c.fiche,f={...orig};
+ for(const k in f)if(Array.isArray(f[k])?!f[k].length:f[k]==='')delete f[k];
+ c.fiche=f;try{fiche3(i)}finally{c.fiche=orig}
+};
+
+/* ---------- Privé vers public (retour en privé : admin seulement) ---------- */
+const biblio3=afficherBibliotheque;
+afficherBibliotheque=(q='')=>{
+ biblio3(q);
+ document.querySelectorAll('#listeBibli .course-card').forEach(card=>{
+  const m=card.querySelector('.course-actions button')?.getAttribute('onclick')?.match(/(fiche|ouvrirDocument)\((\d+)\)/);
+  if(!m)return;
+  const doc=m[1]!=='fiche',x=doc?D.find(d=>d.id===+m[2]):C[+m[2]];if(!x)return;
+  const {prive,auteur}=doc?x:x.fiche;
+  if(prive?!(admin||auteur===moi.prenom):!admin)return;
+  card.insertAdjacentHTML('beforeend',`<button type="button" onclick="visibilite(${x.id},${doc},${!prive},this)">${prive?'Rendre public':'Rendre privé'}</button>`);
+ });
+};
+window.visibilite=async(id,doc,prive,b)=>{
+ if(!confirm(prive?'Repasser en privé ?':'Partager avec toute la classe ? Ce choix est définitif.'))return;
+ b.disabled=true;
+ try{await api('visibilite',{id,doc,prive});await charger();cours()}
+ catch(e){alert(e.message);b.disabled=false}
+};
+})();
+</script>
 </body>
 </html>
