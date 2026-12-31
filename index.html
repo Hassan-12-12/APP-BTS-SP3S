@@ -334,8 +334,6 @@ function cours(){
   <button onclick="ajouterTexteColle()">Ajouter le texte collé à la liste</button>
   <p id="etat" class="small" role="status"></p>
   <div id="importRows"></div>
-  <label for="vis"><strong>Visibilité des documents importés</strong></label>
-  <select id="vis"><option value="prive">Privé : seulement moi</option><option value="public">Public : toute la classe</option></select>
   <div class="actions"><button class="p" id="btnAnalyse" onclick="analyserImports(this)">Analyser et prévisualiser</button><button id="btnValider" onclick="validerImports(this)" disabled>Valider les documents sélectionnés</button></div>
  </div>
  <div class="c">
@@ -352,6 +350,7 @@ function renduImport(){
  el.innerHTML=imports.map((d,i)=>`<div class="c" style="margin:12px 0" data-import="${i}">
   <div class="topline"><strong>${H(d.name)}</strong><button class="quiet" onclick="retirerImport(${i})">Retirer</button></div>
   <label><strong>Type de document</strong></label><select data-field="type" data-i="${i}" onchange="majImport(this)">${Object.entries(nomsTypes).map(([k,v])=>`<option value="${k}" ${d.type===k?'selected':''}>${v}</option>`).join('')}</select>
+  <label><strong>Visibilité</strong></label><select data-field="vis" data-i="${i}" onchange="majImport(this)" ${d.done?'disabled':''}><option value="public">Public : toute la classe</option><option value="prive" ${d.vis==='prive'?'selected':''}>Privé : seulement moi</option></select>
   <label><strong>Bloc / compétence</strong></label><select data-field="bloc" data-i="${i}" onchange="majImport(this)">${optionsBlocs(d.bloc)}</select>
   <label><strong>Consigne particulière pour ce document</strong></label><textarea rows="2" data-field="consigne" data-i="${i}" oninput="majImport(this)" placeholder="Ex. : insiste sur les étapes de l'accueil et les obligations professionnelles">${H(d.consigne||'')}</textarea>
   <p class="small" id="importState${i}">${d.error?'Erreur : '+H(d.error):d.preview?(d.type==='cours'?'Prévisualisation prête : '+H(d.preview.titre):'Document analysé : '+H(d.preview.titre)):'En attente d’analyse'}</p>
@@ -418,7 +417,8 @@ async function analyserImports(b){
 }
 async function validerImports(b){
  const a=imports.filter(d=>d.preview&&!d.done);if(!a.length)return alert('Aucune prévisualisation à valider.');
- const vis=$('vis').value==='public'?false:true;
+ const publics=a.filter(d=>d.vis!=='prive');
+ if(publics.length&&!confirm(publics.length+' document(s) seront publics : '+publics.map(d=>d.preview.titre).join(', ')+'. '+(admin?'':'Ce choix est définitif. ')+'Continuer ?'))return;
  const doublons=a.filter(d=>d.type==='cours'?C.some(c=>c.titre.trim().toLowerCase()===d.preview.titre.trim().toLowerCase()):D.some(x=>x.titre.trim().toLowerCase()===d.preview.titre.trim().toLowerCase()));
  if(doublons.length&&!confirm('Certains titres existent déjà : '+doublons.map(d=>d.preview.titre).join(', ')+'. Veux-tu quand même les importer ?'))return;
  b.disabled=true;let ok=0,erreurs=[];const comptes={total_cours:0,total_referentiels:0,total_exercices:0,total_corriges:0,total_complements:0};let lot_id=null;
@@ -427,7 +427,7 @@ async function validerImports(b){
   for(let i=0;i<imports.length;i++){
    const d=imports[i];if(!d.preview||d.done)continue;
    $('etat').textContent=`Enregistrement ${i+1}/${imports.length} : ${d.preview.titre}`;
-   try{await api('valider_import',{lot_id,type_document:d.type,titre:d.preview.titre,sous_bloc:d.preview.sous_bloc||d.bloc,consigne:d.consigne,prive:vis,texte:d.text.slice(0,60000),fichier_nom:d.fileName||d.name,fiche:d.preview.fiche});d.done=true;ok++;const cle='total_'+(d.type==='cours'?'cours':d.type==='referentiel'?'referentiels':d.type==='exercice'?'exercices':d.type==='corrige'?'corriges':'complements');comptes[cle]++}
+   try{await api('valider_import',{lot_id,type_document:d.type,titre:d.preview.titre,sous_bloc:d.preview.sous_bloc||d.bloc,consigne:d.consigne,prive:d.vis==='prive',texte:d.text.slice(0,60000),fichier_nom:d.fileName||d.name,fiche:d.preview.fiche});d.done=true;ok++;const cle='total_'+(d.type==='cours'?'cours':d.type==='referentiel'?'referentiels':d.type==='exercice'?'exercices':d.type==='corrige'?'corriges':'complements');comptes[cle]++}
    catch(e){erreurs.push(d.name+' : '+e.message)}
    renduImport();
   }
@@ -702,8 +702,8 @@ const rendu0=renduImport,maj0=majImport,valider0=validerImports,carteM0=carteMen
 carteMentale=c=>c.fiche.sans_carte?'':carteM0(c);
 /* corrige aussi la consigne, qui perdait le curseur à chaque lettre */
 majImport=el=>{
- if(el.dataset.field!=='consigne')return maj0(el);
- const d=imports[el.dataset.i];if(d)d.consigne=el.value;
+ if(!['consigne','vis'].includes(el.dataset.field))return maj0(el);
+ const d=imports[el.dataset.i];if(d)d[el.dataset.field]=el.value;
 };
 renduImport=()=>{
  rendu0();
