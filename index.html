@@ -548,7 +548,7 @@ function correction(c){
 async function corriger(b){
  const k=S.casEnCours,reponse=$('rep').value;if(!reponse.trim())return alert('Écris ta réponse avant de la faire corriger.');
  b.disabled=true;b.textContent='Correction en cours…';
- try{const c=await api('corriger',{sujet:k.sujet,reponse});k.brouillon=$('rep')?.value??reponse;k.correction=c;k.maj=Date.now();S.historique=[{date:jour(),titre:k.sujet.titre||'Cas bloc '+k.bloc,note:c.note_estimee},...S.historique].slice(0,20);garderLocal();sync();majNavigation();if($('x')){$('x').innerHTML='<div class="celebrate">'+correction(c)+'</div>';updateReadProgress()}}
+ try{const c=await api('corriger',{sujet:k.sujet,reponse});k.brouillon=S.casEnCours===k?($('rep')?.value??reponse):k.brouillon;k.correction=c;k.maj=Date.now();S.historique=[{date:jour(),titre:k.sujet.titre||'Cas bloc '+k.bloc,note:c.note_estimee},...S.historique].slice(0,20);garderLocal();sync();majNavigation();if(S.casEnCours===k&&$('x')){$('x').innerHTML='<div class="celebrate">'+correction(c)+'</div>';updateReadProgress()}}
  catch(e){alert(e.message)}
  b.disabled=false;b.textContent='Corriger ma réponse';
 }
@@ -1061,7 +1061,7 @@ window.demarrerExo=async b=>{
   const f=$('exFichier').files[0];
   const enonce=(f?await lire(f.name,await f.arrayBuffer()):$('exTexte').value).trim().slice(0,15000);
   if(enonce.length<30)throw new Error('Ajoute un document ou colle un énoncé (un scan en image ne peut pas être lu).');
-  if(ancien&&!confirm('Remplacer l’exercice en cours ?'))return cas();
+  
   S.exo={titre:f?f.name:'Mon exercice',matiere:$('exMat').value,enonce,info:$('exInfo').value,fil:[]};
   await tour('');voirExo();
  }catch(e){S.exo=ancien;alert(e.message);b.disabled=false;b.textContent='Commencer pas à pas'}
@@ -1079,6 +1079,83 @@ window.miseWeb=async b=>{
   if(!sujet.consigne)throw new Error('L’action « mise_web » manque dans le code API.');
   S.casEnCours={bloc:'1.4',sujet,brouillon:'',correction:null,maj:Date.now()};garderLocal();sync();majNavigation();voir();
  }catch(e){alert(e.message);cas()}
+};
+})();
+</script>
+<style>
+.hero-cas{clear:both;padding:24px;border-radius:26px;color:#fff;background:linear-gradient(125deg,#1D62B8,#5434C9 55%,#A8246B)}
+.hero-cas h1{margin:0 0 6px}.hero-cas p{margin:0}
+.tuiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.tuiles button{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;min-height:140px;margin:0;border:2px solid var(--k);border-radius:22px;background:color-mix(in srgb,var(--k) 13%,var(--surface));color:var(--ink);font-weight:700;text-align:center}
+.tuiles b{font-size:2.6rem;line-height:1.2}
+.travail{display:flex;gap:14px;align-items:center;border-left:8px solid var(--k);animation:pop .5s both}
+.travail>b{font-size:2rem}.travail div{flex:1;min-width:0}
+.travail button{padding:8px 12px;margin:6px 6px 0 0}
+</style>
+<script>
+(()=>{
+/* ---------- Plusieurs cas et exercices en cours ---------- */
+const PAIRES={cas:['casEnCours','autresCas'],exo:['exo','autresExos']};
+const ranger=t=>{const [a,l]=PAIRES[t],x=S[a];if(x){S[l]=[x,...(S[l]||[])];S[a]=null}return x};
+const garder=()=>{if(S.casEnCours)garderLocal();sync();majNavigation()};
+const nouveau=(t,creation,apres)=>async(...args)=>{
+ const [a,l]=PAIRES[t],ancien=ranger(t);
+ await creation(...args);
+ if(!S[a]&&ancien){S[a]=ancien;S[l]=S[l].filter(x=>x!==ancien);apres&&cas()}
+ else garder();
+};
+creer=nouveau('cas',creer,true);
+window.miseWeb=nouveau('cas',window.miseWeb,true);
+window.demarrerExo=nouveau('exo',window.demarrerExo);
+window.ouvrirTravail=(t,i)=>{
+ const [a,l]=PAIRES[t];
+ if(i>=0){const x=S[l].splice(i,1)[0];ranger(t);S[a]=x;garder()}
+ t==='cas'?voir():voirExo();
+};
+window.oterTravail=(t,i)=>{
+ const [a,l]=PAIRES[t];if(!confirm('Supprimer ce travail et tes réponses ?'))return;
+ if(i<0){S[a]=null;if(t==='cas')localStorage.removeItem(cleLocale())}else S[l].splice(i,1);
+ garder();cas();
+};
+
+/* ---------- Onglet Cas plus visuel ---------- */
+const ICONES={'3':'🗺️','4':'🧮','1.4':'🤝'};
+const carteTravail=(t,x,i)=>{
+ const m=String(t==='cas'?x.bloc:x.matiere);
+ const titre=t==='cas'?(x.sujet.titre||'Cas pratique'):x.titre;
+ const etat=t==='cas'?(x.correction?'✅ Corrigé : '+x.correction.note_estimee:x.brouillon?'✍️ '+x.brouillon.trim().split(/\s+/).length+' mots écrits':'🆕 À commencer'):'💬 '+x.fil.filter(f=>f.de==='moi').length+' réponse(s)';
+ return`<div class="c travail" style="${teinte(m)}"><b>${ICONES[m]||'📄'}</b><div><strong>${H(titre)}</strong><br><small>${t==='cas'?'Cas':'Exercice'}, ${m==='1.4'?'compétence 1.4':'bloc '+H(m)} · ${H(etat)}</small><br><button class="p" onclick="ouvrirTravail('${t}',${i})">Continuer</button><button onclick="oterTravail('${t}',${i})">Supprimer</button></div></div>`;
+};
+const cas9=cas;
+cas=()=>{
+ cas9();const a=$('m').querySelector('.article');if(!a)return;
+ const h=a.querySelector('h1');
+ h.previousElementSibling?.remove();
+ h.outerHTML='<div class="hero-cas"><h1>Mon atelier 🎯</h1><p>Choisis un défi. Tu peux en garder plusieurs en cours.</p></div>';
+ /* l'ancien bandeau et l'ancien bouton de reprise sont remplacés par la liste */
+ a.querySelectorAll('.e').forEach(e=>e.querySelector('[onclick="voir()"]')&&e.remove());
+ a.querySelector('[onclick="voirExo()"]')?.remove();
+ const grille=document.createElement('div');grille.className='tuiles';
+ a.querySelector('.hero-cas').after(grille);
+ [['creer(3','3','Note argumentée','Bloc 3'],['creer(4','4','Comptabilité','Bloc 4'],["creer('1.4'",'1.4','Mise en situation','Depuis mes cours'],['miseWeb','1.4','Situation nouvelle','Avec recherche']].forEach(([cle,m,titre,sous],n)=>{
+  const b=a.querySelector(`[onclick^="${cle}"]`);if(!b)return;
+  const bloc=b.closest('.c');
+  b.className='';b.style.cssText=n===3?'--k:var(--b4)':teinte(m);
+  b.innerHTML=`<b>${n===3?'✨':ICONES[m]}</b>${titre}<small>${sous}</small>`;
+  grille.appendChild(b);if(n===3)bloc?.remove();
+ });
+ const forme=$('exMat')?.closest('.c');
+ if(forme){
+  forme.querySelector('h3').remove();
+  const d=document.createElement('details');d.className='c';d.innerHTML='<summary>📎 Ajouter mon propre exercice</summary>';
+  d.append(...forme.childNodes);forme.replaceWith(d);
+ }
+ const cartes=[];
+ if(S.casEnCours)cartes.push(carteTravail('cas',S.casEnCours,-1));
+ (S.autresCas||[]).forEach((x,i)=>cartes.push(carteTravail('cas',x,i)));
+ if(S.exo)cartes.push(carteTravail('exo',S.exo,-1));
+ (S.autresExos||[]).forEach((x,i)=>cartes.push(carteTravail('exo',x,i)));
+ if(cartes.length)grille.insertAdjacentHTML('afterend',`<h2>En cours (${cartes.length})</h2>${cartes.join('')}`);
 };
 })();
 </script>
