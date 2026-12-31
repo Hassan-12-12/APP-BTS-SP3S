@@ -125,6 +125,33 @@ module.exports = async (req, res) => {
       out = { fiche: await ia(`Voici une fiche de révision en JSON. Applique uniquement la demande, recopie tout le reste à l'identique et garde la même structure. N'invente rien. Réponds avec la fiche complète en JSON.
 DEMANDE : ${String(b.demande || '').slice(0, 2000)}
 FICHE : ${JSON.stringify(b.fiche).slice(0, 60000)}`) };
+
+} else if (b.action === 'modifier_cours') {
+      const id = Number(b.id);
+      const c = (await base('cours?select=fiche&id=eq.' + id))[0];
+      if (!c || !visible(c, pseudo) || (c.fiche.auteur !== pseudo && !admin)) return res.status(403).json({ erreur: 'Modification réservée au propriétaire' });
+      const titre = String(b.titre || '').trim().slice(0, 180);
+      const bloc = String(b.sous_bloc || '');
+      if (!titre || !BLOCS_SP3S.includes(bloc) || !b.fiche || typeof b.fiche !== 'object') throw new Error('Titre, bloc ou contenu manquant');
+      const fiche = { ...c.fiche, ...b.fiche, auteur: c.fiche.auteur, prive: c.fiche.prive, texte_source: c.fiche.texte_source, fichier_nom: c.fiche.fichier_nom };
+      const maj = await base('cours?id=eq.' + id, 'PATCH', { titre, sous_bloc: bloc, fiche }, 'return=representation');
+      if (!maj?.length) throw new Error('La base a refusé la modification (droit UPDATE sur la table cours)');
+
+    } else if (b.action === 'modifier_ia') {
+      out = { fiche: await ia(`Voici une fiche de révision en JSON. Applique uniquement la demande, recopie tout le reste à l'identique et garde la même structure. N'invente rien. Réponds avec la fiche complète en JSON.
+DEMANDE : ${String(b.demande || '').slice(0, 2000)}
+FICHE : ${JSON.stringify(b.fiche).slice(0, 60000)}`) };
+
+      } else if (b.action === 'visibilite') {
+      const table = b.doc ? 'bibliotheque_documents' : 'cours';
+      const id = Number(b.id), prive = Boolean(b.prive);
+      const x = (await base(`${table}?select=*&id=eq.${id}`))[0];
+      const info = b.doc ? x : x?.fiche;
+      if (!info || (!admin && info.auteur !== pseudo)) return res.status(403).json({ erreur: 'Réservé au propriétaire' });
+      if (prive && !admin) return res.status(403).json({ erreur: 'Un partage public est définitif' });
+      const maj = await base(`${table}?id=eq.${id}`, 'PATCH', b.doc ? { prive } : { fiche: { ...x.fiche, prive } }, 'return=representation');
+      if (!maj?.length) throw new Error('La base a refusé la modification (droit UPDATE)');
+      
     } else if (b.action === 'supprimer_document') {
       const d = (await base('bibliotheque_documents?select=id,prive,auteur&id=eq.' + Number(b.id)))[0];
       if (!d || (d.auteur !== pseudo && !admin)) return res.status(403).json({ erreur: 'Suppression réservée au propriétaire' });
