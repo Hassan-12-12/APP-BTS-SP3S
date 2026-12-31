@@ -229,8 +229,8 @@ const barre=(v,total)=>`<div class="piste"><div style="width:${total?Math.min(10
 const encadre=(titre,couleur,contenu)=>`<div class="c e" style="--k:var(--${couleur})"><h3>${titre}</h3>${contenu}</div>`;
 const melange=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const jour=(n=0)=>new Date(Date.now()-n*864e5).toLocaleDateString('sv');
-const vide=()=>({xp:0,q:{},min:{},f:{},rev:{},casEnCours:null,historique:[]});
-let C=[],S=vide(),moi={},prete=false,file=Promise.resolve(),attente,authMode='connexion';
+const vide=()=>({xp:0,q:{},min:{},f:{},fiches:{},rev:{},casEnCours:null,historique:[]});
+let C=[],D=[],L=[],imports=[],S=vide(),moi={},prete=false,file=Promise.resolve(),attente,authMode='connexion';
 try{const sauvegarde=JSON.parse(localStorage.getItem('moi')||'null');moi=sauvegarde&&typeof sauvegarde==='object'?{prenom:String(sauvegarde.prenom||'').trim().toLowerCase(),mdp:String(sauvegarde.mdp||'')}:{}}catch(e){moi={}}
 async function api(action,o={}){
  const r=await fetch('/api/app',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...moi,...o})});
@@ -248,7 +248,7 @@ const cleLocale=()=>'cas_'+moi.prenom;
 function garderLocal(){try{localStorage.setItem(cleLocale(),JSON.stringify(S.casEnCours))}catch(e){}}
 async function charger(){
  const d=await api('charger');
- C=d.cours;admin=!!d.admin;S={...vide(),...d.suivi};
+ C=d.cours;D=d.bibliotheque||[];L=d.imports||[];admin=!!d.admin;S={...vide(),...d.suivi};
  try{const l=JSON.parse(localStorage.getItem(cleLocale()));if(l&&l.maj>(S.casEnCours?.maj||0)){S.casEnCours=l;sync()}}catch(e){}
  prete=true;majNavigation();
 }
@@ -324,9 +324,73 @@ function accueil(){
 const marque=f=>!f?.a_texte&&!f?.texte_source?'Fiche disponible':/\.pdf$/i.test(f.fichier_nom||'')?'PDF mémorisé':'Texte mémorisé';
 function cours(){
  setActive('cours');if(!prete)return login();
- show(`<span class="badge">Bibliothèque</span><h1>Mes cours</h1><div class="c"><label for="sb"><strong>Bloc / matière</strong></label><select id="sb">${Object.entries(SB).map(([k,v])=>`<option value="${k}">${k.includes('.')?k+' ':''}${v}</option>`).join('')}</select><label for="fi"><strong>Importer des documents</strong></label><input id="fi" type="file" multiple accept=".pdf,.docx,.zip,.txt"><textarea id="tx" rows="3" placeholder="Ou colle ton texte ici"></textarea><label for="consigne"><strong>Ce qu’on doit travailler</strong></label><textarea id="consigne" rows="2" style="min-height:70px" placeholder="Ex. : texte d’anglais à présenter à l’oral, vocabulaire et questions possibles"></textarea><label for="vis"><strong>Qui peut voir ?</strong></label><select id="vis"><option value="">Choisir</option><option value="prive">Privé : seulement moi</option><option value="public">Public : toute la classe</option></select><button class="p" onclick="ajouter(this)">Créer les fiches</button><p id="etat" class="small"></p></div>`+
- `<div class="course-grid">`+C.map((c,i)=>`<div class="c course-card" style="${teinte(c.sous_bloc)}"><span class="badge">${H(c.sous_bloc)} · ${H(SB[c.sous_bloc]||'')}</span><h3>${H(c.titre)}</h3><span class="pdf-mark">${marque(c.fiche)} · ${c.fiche.prive?'Privé':'Public'}</span><div class="course-actions"><button class="p" onclick="fiche(${i})">Ouvrir la fiche</button>${admin||(c.fiche.prive&&c.fiche.auteur===moi.prenom)?`<button onclick="suppr(${c.id})">Supprimer</button>`:''}</div></div>`).join('')+`</div>`);
+ imports=[];
+ show(`<span class="badge">Bibliothèque</span><h1>Mes cours et documents</h1>
+ <div class="c">
+  <h3>Importer plusieurs documents</h3>
+  <p class="small">Ajoute tes fichiers, puis classe chacun individuellement. Les référentiels sont conservés comme documents de référence et ne deviennent pas des fiches.</p>
+  <label for="fi"><strong>Choisir les fichiers</strong></label><input id="fi" type="file" multiple accept=".pdf,.docx,.zip,.txt" onchange="selectionFichiers(this.files)">
+  <textarea id="tx" rows="2" placeholder="Ou colle ici le texte d'un document à ajouter"></textarea>
+  <button onclick="ajouterTexteColle()">Ajouter le texte collé à la liste</button>
+  <p id="etat" class="small" role="status"></p>
+  <div id="importRows"></div>
+  <label for="vis"><strong>Visibilité des documents importés</strong></label>
+  <select id="vis"><option value="prive">Privé : seulement moi</option><option value="public">Public : toute la classe</option></select>
+  <div class="actions"><button class="p" id="btnAnalyse" onclick="analyserImports(this)">Analyser et prévisualiser</button><button id="btnValider" onclick="validerImports(this)" disabled>Valider les documents sélectionnés</button></div>
+ </div>
+ <div class="c">
+  <label for="rechercheBibli"><strong>Rechercher dans la bibliothèque</strong></label><input id="rechercheBibli" type="search" placeholder="Titre, fichier, bloc, type…" oninput="afficherBibliotheque(this.value)">
+  <label for="filtreBibli"><strong>Catégorie</strong></label><select id="filtreBibli" onchange="afficherBibliotheque($('rechercheBibli').value)"><option value="tous">Tous les documents</option><option value="cours">Fiches de révision</option><option value="referentiel">Référentiels</option><option value="exercice">Exercices</option><option value="corrige">Corrections</option><option value="complement">Documents complémentaires</option></select>
+ </div>
+ <div id="listeBibli"></div><div class="c"><h3>Historique des imports</h3><div id="historiqueImports"></div></div>`);
+ afficherBibliotheque('');
 }
+function optionsBlocs(valeur){return '<option value="" '+(!valeur?'selected':'')+'>Laisser l’IA proposer</option>'+Object.entries(SB).map(([k,v])=>`<option value="${H(k)}" ${k===valeur?'selected':''}>${k.includes('.')?k+' ':''}${H(v)}</option>`).join('')}
+const nomsTypes={cours:'Cours à transformer en fiche',referentiel:'Référentiel / document de référence',exercice:'Exercice',corrige:'Correction',complement:'Document complémentaire'};
+function renduImport(){
+ const el=$('importRows');if(!el)return;
+ el.innerHTML=imports.map((d,i)=>`<div class="c" style="margin:12px 0" data-import="${i}">
+  <div class="topline"><strong>${H(d.name)}</strong><button class="quiet" onclick="retirerImport(${i})">Retirer</button></div>
+  <label><strong>Type de document</strong></label><select data-field="type" data-i="${i}" onchange="majImport(this)">${Object.entries(nomsTypes).map(([k,v])=>`<option value="${k}" ${d.type===k?'selected':''}>${v}</option>`).join('')}</select>
+  <label><strong>Bloc / compétence</strong></label><select data-field="bloc" data-i="${i}" onchange="majImport(this)">${optionsBlocs(d.bloc)}</select>
+  <label><strong>Consigne particulière pour ce document</strong></label><textarea rows="2" data-field="consigne" data-i="${i}" oninput="majImport(this)" placeholder="Ex. : insiste sur les étapes de l'accueil et les obligations professionnelles">${H(d.consigne||'')}</textarea>
+  <p class="small" id="importState${i}">${d.error?'Erreur : '+H(d.error):d.preview?(d.type==='cours'?'Prévisualisation prête : '+H(d.preview.titre):'Document analysé : '+H(d.preview.titre)):'En attente d’analyse'}</p>
+  ${d.preview?`<label><strong>Titre proposé (modifiable)</strong></label><input data-field="titre" data-i="${i}" value="${H(d.preview.titre)}" oninput="majImport(this)"><div class="c"><strong>${H(d.preview.titre)}</strong>${d.type==='cours'?`<p class="small">${(d.preview.fiche?.chapitres||[]).length} chapitres · ${(d.preview.fiche?.notions||[]).length} notions · ${(d.preview.fiche?.qcm||[]).length} QCM</p><details><summary>Voir le contenu de la fiche générée</summary>${H(d.preview.fiche?.introduction||'')}<ol>${(d.preview.fiche?.chapitres||[]).map(x=>`<li><strong>${H(x.titre)}</strong><p>${H(x.contenu)}</p></li>`).join('')}</ol><h4>À retenir</h4>${liste(d.preview.fiche?.retenir||[])}</details>`:`<p class="small">${H(d.preview.resume||'Document conservé sans transformation en fiche.')}</p>`}</div>`:''}
+ </div>`).join('');
+ $('btnValider').disabled=!imports.some(d=>d.preview&&!d.done);
+}
+function majImport(el){const d=imports[Number(el.dataset.i)];if(!d)return;if(el.dataset.field==='titre'){if(d.preview)d.preview.titre=el.value;d.titre=el.value;return}d[el.dataset.field]=el.value;d.preview=null;d.done=false;renduImport()}
+function retirerImport(i){imports.splice(i,1);renduImport()}
+async function selectionFichiers(fichiers){
+ imports=[];const etat=$('etat');
+ for(const f of [...fichiers]){
+  if(/\.zip$/i.test(f.name)){
+   try{const z=await JSZip.loadAsync(f);for(const e of Object.values(z.files).filter(x=>!x.dir&&!x.name.includes('__MACOSX'))){const nom=e.name.split('/').pop();if(!/\.(pdf|docx|txt)$/i.test(nom))continue;imports.push({name:nom,fileName:e.name,text:await lire(nom,await e.async('arraybuffer')),type:'cours',bloc:'',consigne:'',preview:null,done:false})}}
+   catch(e){etat.textContent+=`Archive ${f.name} illisible. `}
+  }else{
+   try{imports.push({name:f.name,fileName:f.name,text:await lire(f.name,await f.arrayBuffer()),type:'cours',bloc:'',consigne:'',preview:null,done:false})}
+   catch(e){etat.textContent+=`${f.name} : ${e.message}. `}
+  }
+ }
+ renduImport();if(etat)etat.textContent=`${imports.length} document(s) prêt(s) à être classé(s).`;
+}
+function ajouterTexteColle(){
+ const t=$('tx')?.value.trim();if(!t)return alert('Colle d’abord le texte à importer.');
+ imports.push({name:'Texte collé',fileName:'Texte collé',text:t,type:'cours',bloc:'',consigne:'',preview:null,done:false});$('tx').value='';renduImport();
+}
+function afficherBibliotheque(recherche=''){
+ const root=$('listeBibli');if(!root)return;
+ const filtre=$('filtreBibli')?.value||'tous',q=String(recherche||'').trim().toLowerCase();
+ const cours=C.map((c,i)=>({kind:'cours',id:c.id,titre:c.titre,type:'cours',bloc:c.sous_bloc,prive:c.fiche.prive,auteur:c.fiche.auteur,index:i,fichier:c.fiche.fichier_nom||''}));
+ const docs=D.map(d=>({...d,type:d.type_document,bloc:d.sous_bloc,kind:'document'}));
+ const items=[...cours,...docs].filter(d=>(filtre==='tous'||d.type===filtre)&&(!q||[d.titre,d.fichier,d.sous_bloc,d.type].join(' ').toLowerCase().includes(q)));
+ if(!items.length)root.innerHTML='<div class="c vide-etat"><p>Aucun document ne correspond à cette recherche.</p></div>';
+ else root.innerHTML='<div class="course-grid">'+items.map(d=>`<div class="c course-card" style="${teinte(d.bloc||d.sous_bloc||'')}"><span class="badge">${H(d.bloc||d.sous_bloc||'Document')} · ${H(SB[d.bloc||d.sous_bloc]||nomsTypes[d.type]||'')}</span><h3>${H(d.titre)}</h3><span class="pdf-mark">${d.kind==='cours'?'Fiche de révision':H(nomsTypes[d.type]||d.type)} · ${d.prive?'Privé':'Public'}</span>${d.kind==='cours'?`<label class="small" for="statut${d.id}">Mon avancement</label><select id="statut${d.id}" onchange="changerStatutFiche(${d.id},this.value)"><option value="a_decouvrir" ${(S.fiches?.[d.id]||'a_decouvrir')==='a_decouvrir'?'selected':''}>À découvrir</option><option value="en_cours" ${S.fiches?.[d.id]==='en_cours'?'selected':''}>En cours</option><option value="maitrise" ${S.fiches?.[d.id]==='maitrise'?'selected':''}>Maîtrisée</option></select>`:''}<div class="course-actions">${d.kind==='cours'?`<button class="p" onclick="fiche(${d.index})">Ouvrir la fiche</button>`:`<button class="p" onclick="ouvrirDocument(${d.id})">Consulter</button>`}${admin||d.auteur===moi.prenom?`<button onclick="${d.kind==='cours'?`suppr(${d.id})`:`supprimerDocument(${d.id})`}">Supprimer</button>`:''}</div></div>`).join('')+'</div>';
+ const hist=$('historiqueImports');if(hist)hist.innerHTML=L.length?L.slice(0,12).map(x=>`<p><strong>${new Date(x.cree).toLocaleString('fr-FR')}</strong> · ${x.total_documents} document(s) · ${x.total_cours} fiche(s) · ${x.total_referentiels} référentiel(s) · ${x.total_exercices+x.total_corriges+x.total_complements} autre(s) · ${x.nb_erreurs} erreur(s) · ${H(x.statut)}</p>`).join(''):'<p class="small">Aucun import pour le moment.</p>';
+}
+function changerStatutFiche(id,valeur){S.fiches=S.fiches||{};S.fiches[id]=valeur;sync()}
+async function ouvrirDocument(id){try{const d=D.find(x=>x.id===id);if(!d)return;const r=await api('texte_document',{id});show(`<article class="article"><span class="badge">${H(nomsTypes[d.type_document]||'Document')}</span><h1>${H(d.titre)}</h1><p class="small">${H(d.fichier_nom||'')} · ${H(d.sous_bloc||'')}</p><div class="c"><pre>${H(r.texte)}</pre></div><button class="q" onclick="cours()">Retour à la bibliothèque</button></article>`)}catch(e){alert(e.message)}}
+async function supprimerDocument(id){if(!confirm('Supprimer définitivement ce document ?'))return;try{await api('supprimer_document',{id});await charger();cours()}catch(e){alert(e.message)}}
 async function lire(nom,buf){
  const ext=nom.split('.').pop().toLowerCase();
  if(ext==='txt')return new TextDecoder().decode(buf);
@@ -337,22 +401,43 @@ async function lire(nom,buf){
  for(let n=1;n<=p.numPages;n++)t+=(await(await p.getPage(n)).getTextContent()).items.map(x=>x.str).join(' ')+'\n';
  return t;
 }
-async function ajouter(b){
- const docs=[],rates=[],sous_bloc=$('sb').value,etat=$('etat'),colle=$('tx').value,fichiers=[...$('fi').files];
- const consigne=$('consigne').value,vis=$('vis').value;
- if(!vis)return alert('Choisis privé ou public avant de créer les fiches.');
- b.disabled=true;if(colle.trim())docs.push(['Texte du '+jour(),async()=>colle]);
- for(const f of fichiers){
-  if(!/\.zip$/i.test(f.name)){docs.push([f.name,async()=>lire(f.name,await f.arrayBuffer())]);continue}
-  try{const z=await JSZip.loadAsync(f);Object.values(z.files).filter(e=>!e.dir&&!e.name.includes('__MACOSX')).forEach(e=>docs.push([e.name,async()=>lire(e.name,await e.async('arraybuffer'))]))}catch(e){rates.push(f.name+' : zip illisible')}
- }
- for(const[i,[titre,get]]of docs.entries()){
-  etat.textContent=`Document ${i+1} sur ${docs.length} : ${titre}`;
-  try{const texte=await get();if(texte.trim().length<100)throw new Error('aucun texte lisible (scan ?)');await api('ajouter',{sous_bloc,titre,consigne,prive:vis==='prive',texte:texte.slice(0,60000)});if(texte.length>60000)rates.push(titre+' : trop long, seul le début est gardé')}
-  catch(e){rates.push(titre+' : '+e.message)}
- }
- if(rates.length)alert(rates.join('\n'));
- try{await charger()}catch(e){alert(e.message)}cours();
+async function analyserImports(b){
+ if(!imports.length)return alert('Ajoute au moins un document.');
+ b.disabled=true;const etat=$('etat');
+ try{
+  for(let i=0;i<imports.length;i++){
+   const d=imports[i];if(d.preview||d.done)continue;d.error='';
+   if(!d.text||d.text.trim().length<100){d.error='Aucun texte lisible (document scanné ?)';continue}
+   etat.textContent=`Analyse ${i+1}/${imports.length} : ${d.name}`;
+   try{d.preview=await api('previsualiser_import',{type_document:d.type,sous_bloc:d.bloc,titre:d.name,consigne:d.consigne,texte:d.text.slice(0,60000)});d.titre=d.preview.titre;if(!d.bloc)d.bloc=d.preview.sous_bloc}
+   catch(e){d.error=e.message}
+   renduImport();
+  }
+  const erreurs=imports.filter(d=>d.error);etat.textContent=`Prévisualisation terminée : ${imports.filter(d=>d.preview).length}/${imports.length} document(s). ${erreurs.length?erreurs.length+' erreur(s).':''}`;
+ }finally{b.disabled=false;renduImport()}
+}
+async function validerImports(b){
+ const a=imports.filter(d=>d.preview&&!d.done);if(!a.length)return alert('Aucune prévisualisation à valider.');
+ const vis=$('vis').value==='public'?false:true;
+ const doublons=a.filter(d=>d.type==='cours'?C.some(c=>c.titre.trim().toLowerCase()===d.preview.titre.trim().toLowerCase()):D.some(x=>x.titre.trim().toLowerCase()===d.preview.titre.trim().toLowerCase()));
+ if(doublons.length&&!confirm('Certains titres existent déjà : '+doublons.map(d=>d.preview.titre).join(', ')+'. Veux-tu quand même les importer ?'))return;
+ b.disabled=true;let ok=0,erreurs=[];const comptes={total_cours:0,total_referentiels:0,total_exercices:0,total_corriges:0,total_complements:0};let lot_id=null;
+ try{
+  const lot=await api('creer_lot',{total_documents:a.length});lot_id=lot.lot_id;
+  for(let i=0;i<imports.length;i++){
+   const d=imports[i];if(!d.preview||d.done)continue;
+   $('etat').textContent=`Enregistrement ${i+1}/${imports.length} : ${d.preview.titre}`;
+   try{await api('valider_import',{lot_id,type_document:d.type,titre:d.preview.titre,sous_bloc:d.preview.sous_bloc||d.bloc,consigne:d.consigne,prive:vis,texte:d.text.slice(0,60000),fichier_nom:d.fileName||d.name,fiche:d.preview.fiche});d.done=true;ok++;const cle='total_'+(d.type==='cours'?'cours':d.type==='referentiel'?'referentiels':d.type==='exercice'?'exercices':d.type==='corrige'?'corriges':'complements');comptes[cle]++}
+   catch(e){erreurs.push(d.name+' : '+e.message)}
+   renduImport();
+  }
+  if(lot_id)await api('terminer_lot',{lot_id,...comptes,nb_erreurs:erreurs.length,statut:erreurs.length?(ok?'partiel':'echec'):'termine'});
+  await charger();
+  $('etat').textContent=`${ok} document(s) enregistré(s). ${erreurs.length?erreurs.length+' erreur(s).':''}`;
+  if(erreurs.length)alert(erreurs.join('\n'));
+  if(imports.every(d=>d.done)){imports=[];cours()}
+  else renduImport();
+ }catch(e){alert(e.message)}finally{b.disabled=false}
 }
 function fiche(i){
  setActive('cours');const c=C[i],f=c.fiche,ch=f.chapitres||[];
