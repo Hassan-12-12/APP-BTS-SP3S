@@ -1212,5 +1212,43 @@ question=()=>{
 };
 })();
 </script>
+<style>
+#btnMasque{text-align:center}
+.salut{display:inline-block;transform-origin:70% 70%;animation:coucou 1.4s ease-in-out .3s 2}
+@keyframes coucou{20%,60%{transform:rotate(18deg)}40%,80%{transform:rotate(-8deg)}}
+.flamme{display:flex;align-items:center;gap:12px;font-weight:700}
+.flamme b{font-size:2rem;animation:vacille 1.6s ease-in-out infinite alternate}
+@keyframes vacille{to{transform:scale(1.12) rotate(4deg)}}
+.stat:active,.actions button:active{transform:scale(.95)}
+.atteint .ring{animation:pop .7s .9s both}
+</style>
+<script>
+(()=>{
+/* ---------- Emojis des blocs ---------- */
+const EMOJIS={1:'🛎️',2:'🚀',3:'🗺️',4:'🧮'};
+const choix10=choix;
+choix=mode=>{
+ choix10(mode);
+ document.querySelectorAll('#m details.menu>summary>b').forEach(b=>{const e=EMOJIS[b.textContent.trim()];if(e)b.textContent=e});
+};
+
+/* ---------- Accueil ---------- */
+const serieJours=()=>{let n=S.min[jour()]?0:1,total=0;while(S.min[jour(n)]){total++;n++}return total};
+const vue10=enhanceView;
+enhanceView=()=>{
+ const ring=$('m').querySelector('.ring'),h=$('m').querySelector('h1');
+ if(ring&&h){
+  const soir=new Date().getHours()>=18;
+  h.innerHTML=`${soir?'Bonsoir':'Bonjour'} ${H(moi.prenom)} <span class="salut">${soir?'🌙':'👋'}</span>`;
+  const n=serieJours(),carte=ring.closest('.c');
+  carte.classList.toggle('atteint',(S.min[jour()]||0)>=60);
+  carte.insertAdjacentHTML('afterend',`<div class="c wide flamme"><b>${n?'🔥':'🌱'}</b><span>${n>1?n+' jours de révision d’affilée':n?'Série lancée : reviens demain !':'Commence ta série aujourd’hui'}</span></div>`);
+  [['flash(','🃏 '],['quiz(','✅ '],['cas(','📝 ']].forEach(([f,e])=>{const b=$('m').querySelector(`.actions [onclick^="${f}"]`);if(b)b.prepend(e)});
+ }
+ vue10();
+};
+if($('m').querySelector('.ring'))accueil();
+})();
+</script>
 </body>
 </html>
