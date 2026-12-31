@@ -93,6 +93,12 @@ module.exports = async (req, res) => {
       await base(filtre, 'PATCH', { mdp: hash(b.nouveau) });
       return res.json({ ok: true });
     }
+
+    if (b.action === 'nouveau_secours') {
+      const neuf = crypto.randomBytes(8).toString('hex');
+      await base(qui, 'PATCH', { secours: hash(neuf) });
+      return res.json({ secours: neuf });
+    }
     
     let out = { ok: true };
     if (b.action === 'charger') {
