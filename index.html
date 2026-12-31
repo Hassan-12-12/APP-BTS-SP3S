@@ -1511,5 +1511,64 @@ if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth
 equiperMdp(document);
 })();
 </script>
+ <script>
+(()=>{
+const REGLE_MDP='8 caractères min., 1 majuscule, 1 lettre, 1 chiffre et 1 symbole.';
+const mdpValide=m=>typeof m==='string'&&m.length>=8&&/[A-ZÀ-ÖØ-Þ]/.test(m)&&/[a-zà-öø-ÿA-Za-z]/.test(m)&&/\d/.test(m)&&/[^A-Za-z0-9À-ÖØ-öø-ÿ]/.test(m);
+
+const inscrireOrig=inscrire;
+inscrire=async()=>{
+ const mdp=$('nouveauMdp')?.value||'';
+ if(!mdpValide(mdp)){
+  if($('loginMsg'))$('loginMsg').textContent=REGLE_MDP;
+  return;
+ }
+ return inscrireOrig();
+};
+
+const validerMdpOrig=window.validerMdp;
+window.validerMdp=async b=>{
+ const nouveau=$('n1')?.value||'';
+ if(!mdpValide(nouveau))return alert(REGLE_MDP);
+ return validerMdpOrig(b);
+};
+
+const recupOrig=window.recuperer;
+window.recuperer=async b=>{
+ const nouveau=$('oMdp')?.value||'';
+ if(!mdpValide(nouveau))return alert(REGLE_MDP);
+ return recupOrig(b);
+};
+
+window.supprimerMonCompte=async()=>{
+ if(!confirm('Supprimer définitivement ton compte et toute ta progression ?'))return;
+ if(!confirm('Dernière confirmation : cette action est irréversible. Continuer ?'))return;
+ try{
+  await api('supprimer_mon_compte');
+  alert('Ton compte a été supprimé.');
+  sortir();
+ }catch(e){alert(e.message)}
+};
+
+const vueMdp=enhanceView;
+enhanceView=()=>{
+ vueMdp();
+ const m=$('m');
+ const sortie=m.querySelector('[onclick="sortir()"]');
+ if(sortie&&!admin&&!m.querySelector('[onclick="supprimerMonCompte()"]')){
+  sortie.insertAdjacentHTML('beforebegin','<button type="button" class="q ko" onclick="supprimerMonCompte()">Supprimer mon compte</button>');
+ }
+ const n1=$('n1');
+ if(n1&&!m.querySelector('.regle-mdp')){
+  n1.insertAdjacentHTML('afterend','<p class="small regle-mdp">'+REGLE_MDP+'</p>');
+ }
+ const nouveauMdp=$('nouveauMdp');
+ if(nouveauMdp&&!m.querySelector('.regle-mdp-signup')){
+  nouveauMdp.insertAdjacentHTML('afterend','<p class="small regle-mdp-signup">'+REGLE_MDP+'</p>');
+ }
+};
+if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth();
+})();
+</script>
 </body>
 </html>
