@@ -746,7 +746,7 @@ validerImports=async b=>{
  <script>
 (()=>{
 /* ---------- Masquer / afficher les fiches ---------- */
-let masque=false;
+let masque=true;
 const appliquer=()=>{
  const l=$('listeBibli'),b=$('btnMasque');if(!l||!b)return;
  l.style.display=masque?'none':'';
@@ -943,7 +943,7 @@ cours=()=>{
  const ligne=(nom,f,d)=>`<div class="topline" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${nom}</span><small style="white-space:nowrap">${f} fiche(s), ${d} doc(s)</small></div>`;
  const lignes=Object.entries(SB).map(([k,v])=>ligne((k.includes('.')?k+' ':'')+H(v),C.filter(c=>c.sous_bloc===k).length,D.filter(x=>x.sous_bloc===k).length));
  const sans=D.filter(x=>!SB[x.sous_bloc]).length;if(sans)lignes.push(ligne('Sans matière',0,sans));
- ($('barreSel')||$('btnMasque')||liste).insertAdjacentHTML('beforebegin',`<details class="c" open><summary>Par matière : ${C.length} fiche(s), ${D.length} document(s)</summary>${lignes.join('')}</details>`);
+ ($('barreSel')||$('btnMasque')||liste).insertAdjacentHTML('beforebegin',`<details class="c"><summary>Par matière : ${C.length} fiche(s), ${D.length} document(s)</summary>${lignes.join('')}</details>`);
 };
 })();
 </script>
@@ -1011,6 +1011,75 @@ renduImport=()=>{rendu5();etapes()};
 analyserImports=async b=>{const z=$('fi')?.closest('.c');z?.classList.add('encours');try{await analyse5(b)}finally{z?.classList.remove('encours')}};
 const fete=()=>{if(calme())return;for(let i=0;i<60;i++){const c=document.createElement('i');c.className='confetti';c.style.cssText=`left:${Math.random()*100}%;background:var(--b${i%4+1});animation-delay:${Math.random()*.6}s`;document.body.appendChild(c);setTimeout(()=>c.remove(),3000)}};
 validerImports=async b=>{const n=C.length+D.length;await valide5(b);if(C.length+D.length>n)fete()};
+})();
+</script>
+<style>
+#rappelHeure{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;height:50px}
+</style>
+<script>
+(()=>{
+/* ---------- Filtrer ou chercher rouvre les fiches ---------- */
+const ouvrir=e=>{if(e.target.closest('#rechercheBibli,#filtreBloc,#filtreBibli,.puces button')&&$('listeBibli')?.style.display==='none'&&(e.type!=='click'||e.target.closest('.puces')))basculerFiches()};
+['input','change','click'].forEach(t=>document.addEventListener(t,ouvrir));
+
+/* ---------- Exercices guidés ---------- */
+const MATIERES={'3':'Bloc 3','4':'Bloc 4','1.4':'Compétence 1.4'};
+const mic=id=>`<button type="button" class="mic" onclick="dicter('${id}',this)">🎤 Dicter</button>`;
+const cas0=cas;
+cas=()=>{
+ cas0();const a=$('m').querySelector('.article');if(!a)return;
+ a.insertAdjacentHTML('beforeend',`<div class="c"><h3>Travailler mon exercice avec l’IA</h3>
+ ${S.exo?`<button class="p q" onclick="voirExo()">Reprendre : ${H(S.exo.titre)}</button>`:''}
+ <label for="exMat">Matière</label><select id="exMat">${Object.entries(MATIERES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+ <label for="exFichier">Document (PDF, Word ou TXT)</label><input id="exFichier" type="file" accept=".pdf,.docx,.txt">
+ <label for="exTexte">Ou colle l’énoncé</label><textarea id="exTexte" rows="4"></textarea>
+ <label for="exInfo">Explique ce que tu veux</label><textarea id="exInfo" rows="2" style="min-height:70px" placeholder="Ex. : c’est un exercice de budget, je bloque à la question 2"></textarea>${mic('exInfo')}
+ <button class="p q" onclick="demarrerExo(this)">Commencer pas à pas</button></div>
+ <div class="c"><h3>Mise en situation 1.4 avec recherche</h3><p class="small">L’IA s’inspire d’informations trouvées sur internet pour inventer un cas.</p><button class="p q" onclick="miseWeb(this)">Créer une nouvelle mise en situation</button></div>`);
+};
+window.voirExo=()=>{
+ const x=S.exo;setActive('cas');
+ show(`<div class="article"><button class="retour" onclick="cas()">← Retour</button><span class="badge">${MATIERES[x.matiere]}</span><h1>${H(x.titre)}</h1>
+ <details class="c"><summary>Voir l’énoncé</summary><pre>${H(x.enonce)}</pre></details>
+ ${x.fil.map(m=>`<div class="c bulle ${m.de}"><p style="white-space:pre-wrap">${H(m.texte)}</p></div>`).join('')}
+ <textarea id="exRep" rows="4" placeholder="Ta réponse à cette étape"></textarea>${mic('exRep')}
+ <button class="p q" onclick="repExo(this)">Envoyer ma réponse</button>
+ <button class="q" onclick="repExo(this,'Donne-moi un indice.')">Un indice</button>
+ <button class="q" onclick="repExo(this,'Je bloque, explique-moi la solution de cette étape.')">Explique-moi cette étape</button></div>`);
+};
+async function tour(message){
+ const x=S.exo;
+ const d=await api('guide',{matiere:MATIERES[x.matiere],enonce:x.enonce,info:x.info,historique:x.fil.slice(-12),message});
+ if(!d.reponse)throw new Error('L’action « guide » manque dans le code API.');
+ if(message)x.fil.push({de:'moi',texte:message});
+ x.fil.push({de:'ia',texte:String(d.reponse)});sync();
+}
+window.demarrerExo=async b=>{
+ b.disabled=true;b.textContent='Lecture de l’exercice…';
+ const ancien=S.exo;
+ try{
+  const f=$('exFichier').files[0];
+  const enonce=(f?await lire(f.name,await f.arrayBuffer()):$('exTexte').value).trim().slice(0,15000);
+  if(enonce.length<30)throw new Error('Ajoute un document ou colle un énoncé (un scan en image ne peut pas être lu).');
+  if(ancien&&!confirm('Remplacer l’exercice en cours ?'))return cas();
+  S.exo={titre:f?f.name:'Mon exercice',matiere:$('exMat').value,enonce,info:$('exInfo').value,fil:[]};
+  await tour('');voirExo();
+ }catch(e){S.exo=ancien;alert(e.message);b.disabled=false;b.textContent='Commencer pas à pas'}
+};
+window.repExo=async(b,texte)=>{
+ const m=texte||$('exRep').value.trim();if(!m)return alert('Écris ou dicte ta réponse.');
+ b.disabled=true;b.textContent='Je réfléchis…';
+ try{await tour(m.slice(0,4000));voirExo()}catch(e){alert(e.message);voirExo()}
+};
+window.miseWeb=async b=>{
+ const k=S.casEnCours;if(k&&!k.correction&&!confirm('Remplacer le cas en cours ? Ta copie sera perdue.'))return;
+ b.disabled=true;b.textContent='Recherche et création…';
+ try{
+  const sujet=await api('mise_web');
+  if(!sujet.consigne)throw new Error('L’action « mise_web » manque dans le code API.');
+  S.casEnCours={bloc:'1.4',sujet,brouillon:'',correction:null,maj:Date.now()};garderLocal();sync();majNavigation();voir();
+ }catch(e){alert(e.message);cas()}
+};
 })();
 </script>
 </body>
