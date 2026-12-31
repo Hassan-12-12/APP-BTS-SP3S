@@ -332,7 +332,7 @@ function accueil(){
  const q=tous('qcm'),min=S.min[jour()]||0,memorisees=Object.values(S.f).filter(Boolean).length;
  const faibles=Object.keys(SB).map(k=>{const v=q.filter(x=>x.sb===k&&x.id in S.q);return{k,n:v.length,p:Math.round(100*v.filter(x=>S.q[x.id]).length/v.length)}}).filter(x=>x.n).sort((a,b)=>a.p-b.p);
  const circ=276.46,offset=circ*(1-Math.min(60,min)/60);
- show(`<div class="topline"><span class="badge">Tableau de bord</span><button class="quiet" onclick="changerProfil()">Profil · ${H(moi.prenom)}</button></div><h1>Bonjour ${H(moi.prenom)}.</h1>${bandeau()}
+ show(`<div class="topline"><span class="badge">Tableau de bord</span><button class="quiet" onclick="changerProfil()">Profil · ${H(moi.prenom)}</button></div><h1>Bonjour ${H(cap(moi.prenom)}.</h1>${bandeau()}
  <div class="bento"><div class="c wide hero"><div class="ring-wrap"><svg class="ring" viewBox="0 0 100 100" role="img" aria-label="${min} minutes sur 60"><circle class="track" cx="50" cy="50" r="44"/><circle class="value" cx="50" cy="50" r="44" style="stroke-dashoffset:${circ}" data-offset="${offset}"/></svg><div class="ring-copy"><span>Objectif quotidien</span><strong class="compte">${min} / 60 min</strong><span>${min>=60?'Objectif atteint. Bravo !':'Chaque session te rapproche de ton objectif.'}</span></div></div></div>
  <div class="stat-grid"><div class="stat"><strong class="compte">${S.xp}</strong><span>Points XP</span></div><div class="stat"><strong class="compte">${memorisees}</strong><span>Notions maîtrisées</span></div></div>
  <div class="c wide e" style="--k:var(--warning)"><h3>À revoir aujourd’hui</h3><p>${dus('qcm','q:').length} question(s) et ${dus('notions','f:').length} carte(s)</p><button class="p" onclick="revoirQuiz()">Revoir les questions</button> <button onclick="revoirCartes()">Revoir les cartes</button></div>
@@ -1265,13 +1265,13 @@ choix=mode=>{
 };
 
 const serieJours=()=>{let n=S.min[jour()]?0:1,total=0;while(S.min[jour(n)]){total++;n++}return total};
-const vue10=enhanceView;
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
+ const vue10=enhanceView;
 enhanceView=()=>{
  const ring=$('m').querySelector('.ring'),h=$('m').querySelector('h1');
  if(ring&&h){
   const soir=new Date().getHours()>=18;
-  h.innerHTML=`${soir?'Bonsoir':'Bonjour'} ${H(moi.prenom)} <span class="salut">${soir?'🌙':'👋'}</span>`;
-  const n=serieJours(),carte=ring.closest('.c');
+h.innerHTML=`${soir?'Bonsoir':'Bonjour'} ${H(cap(moi.prenom))} <span class="salut">${soir?'🌙':'👋'}</span>`;  const n=serieJours(),carte=ring.closest('.c');
   carte.classList.toggle('atteint',(S.min[jour()]||0)>=60);
   carte.insertAdjacentHTML('afterend',`<div class="c wide flamme"><b>${n?'🔥':'🌱'}</b><span>${n>1?n+' jours de révision d’affilée':n?'Série lancée : reviens demain !':'Commence ta série aujourd’hui'}</span></div>`);
   [['flash(','🃏 '],['quiz(','✅ '],['cas(','📝 ']].forEach(([f,e])=>{const b=$('m').querySelector(`.actions [onclick^="${f}"]`);if(b)b.prepend(e)});
@@ -1557,14 +1557,6 @@ enhanceView=()=>{
  const sortie=m.querySelector('[onclick="sortir()"]');
  if(sortie&&!admin&&!m.querySelector('[onclick="supprimerMonCompte()"]')){
   sortie.insertAdjacentHTML('beforebegin','<button type="button" class="q ko" onclick="supprimerMonCompte()">Supprimer mon compte</button>');
- }
- const n1=$('n1');
- if(n1&&!m.querySelector('.regle-mdp')){
-  n1.insertAdjacentHTML('afterend','<p class="small regle-mdp">'+REGLE_MDP+'</p>');
- }
- const nouveauMdp=$('nouveauMdp');
- if(nouveauMdp&&!m.querySelector('.regle-mdp-signup')){
-  nouveauMdp.insertAdjacentHTML('afterend','<p class="small regle-mdp-signup">'+REGLE_MDP+'</p>');
  }
 };
 if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth();
