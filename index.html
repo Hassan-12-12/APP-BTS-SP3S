@@ -1004,8 +1004,8 @@ cours=()=>{
  z.ondrop=e=>{e.preventDefault();z.classList.remove('survol');selectionFichiers(e.dataTransfer.files)};
  const f=$('filtreBloc');
  if(f)$('listeBibli').insertAdjacentHTML('beforebegin',`<div class="puces">${[['','Tout'],['1','Bloc 1'],['2','Bloc 2'],['3','Bloc 3'],['4','Bloc 4'],['CG','Culture G'],['AN','Anglais']].map(([v,n])=>`<button type="button" data-v="${v}" class="${f.value===v?'on':''}" style="${teinte(v)}" onclick="puce('${v}')">${n}</button>`).join('')}</div>`);
- $('historiqueImports').insertAdjacentHTML('beforebegin','<button type="button" class="q" id="btnHisto" onclick="basculerHisto()"></button>');
- appliquerHisto();etapes();
+ const h=$('historiqueImports'),carteH=h.closest('.c'),dh=document.createElement('details');dh.className='c';dh.innerHTML='<summary>Historique des imports</summary>';dh.append(h);carteH.replaceWith(dh);
+ etapes();
 };
 renduImport=()=>{rendu5();etapes()};
 analyserImports=async b=>{const z=$('fi')?.closest('.c');z?.classList.add('encours');try{await analyse5(b)}finally{z?.classList.remove('encours')}};
@@ -1156,6 +1156,59 @@ cas=()=>{
  if(S.exo)cartes.push(carteTravail('exo',S.exo,-1));
  (S.autresExos||[]).forEach((x,i)=>cartes.push(carteTravail('exo',x,i)));
  if(cartes.length)grille.insertAdjacentHTML('afterend',`<h2>En cours (${cartes.length})</h2>${cartes.join('')}`);
+};
+})();
+</script>
+<style>
+:root{--cg:#0B7A75;--an:#B4470A}
+:root[data-theme=dark]{--cg:#4FD1C5;--an:#FB9A5C}
+.choix{flex-wrap:wrap}
+.jauge{flex-basis:100%;height:6px;border-radius:9px;background:var(--surface-soft);overflow:hidden}
+.jauge i{display:block;height:100%;background:var(--k,var(--primary));border-radius:9px;animation:remplir .8s ease-out}
+@keyframes remplir{from{width:0}}
+.flash-stage{touch-action:pan-y}
+</style>
+<script>
+(()=>{
+/* ---------- QCM et cartes : culture générale, anglais, progression ---------- */
+const choix9=choix;
+choix=mode=>{
+ choix9(mode);const a=$('m').querySelector('.article');if(!a)return;
+ const cle=mode==='quiz'?'qcm':'notions',suivi=mode==='quiz'?S.q:S.f;
+ a.querySelectorAll('.choix').forEach(b=>{
+  const f=b.getAttribute('onclick').match(/'(.*)'/)[1],items=tous(cle,f);
+  if(items.length)b.insertAdjacentHTML('beforeend',`<span class="jauge"><i style="width:${100*items.filter(x=>suivi[x.id]).length/items.length}%"></i></span>`);
+ });
+ [['CG','🌍','Culture générale','--cg'],['AN','🇬🇧','Anglais','--an']].forEach(([k,icone,nom,couleur])=>{
+  const b=a.querySelector(`.choix[onclick$="('${k}')"]`);if(!b)return;
+  const d=document.createElement('details');d.className='c menu';d.style.setProperty('--k',`var(${couleur})`);
+  d.innerHTML=`<summary><b>${icone}</b><span>${nom}</span><small>${tous(cle,k).length} ${mode==='quiz'?'question(s)':'carte(s)'}</small></summary><div></div>`;
+  b.replaceWith(d);b.querySelector('span').textContent='Tout réviser';d.lastChild.appendChild(b);
+ });
+};
+
+/* ---------- Cartes : glisser à droite ou à gauche ---------- */
+const carte9=carte;
+carte=()=>{
+ carte9();const z=$('m').querySelector('.flash-stage');if(!z)return;
+ z.insertAdjacentHTML('afterend','<p class="small">👉 Glisse à droite : maîtrisée. 👈 À gauche : à revoir.</p>');
+ let x0=null,y0;
+ z.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+ z.addEventListener('touchmove',e=>{const dx=e.touches[0].clientX-x0;z.style.transform=`translateX(${dx/2}px) rotate(${dx/30}deg)`},{passive:true});
+ z.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;z.style.transform='';
+  if(Math.abs(dx)>90&&Math.abs(dx)>Math.abs(dy)){e.preventDefault();navigator.vibrate?.(30);noter(dx>0)}
+ });
+};
+
+/* ---------- QCM : vibration et confettis ---------- */
+const repondre9=repondre,question9=question;
+repondre=k=>{navigator.vibrate?.(Number(serie[pos].bonne)===k?30:[60,40,60]);repondre9(k)};
+question=()=>{
+ question9();
+ if(serie.length&&!serie[pos]&&score>=serie.length/2&&!calme())for(let i=0;i<50;i++){
+  const c=document.createElement('i');c.className='confetti';c.style.cssText=`left:${Math.random()*100}%;background:var(--b${i%4+1});animation-delay:${Math.random()*.5}s`;document.body.appendChild(c);setTimeout(()=>c.remove(),3000);
+ }
 };
 })();
 </script>
