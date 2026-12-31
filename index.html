@@ -1436,6 +1436,45 @@ enhanceView=()=>{
 if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth();
 })();
 </script>
-  
+  <script>
+(()=>{
+/* ---------- Code de secours ---------- */
+const montrer=code=>show(`<div class="article"><h1>Ton code de secours</h1><div class="c"><p class="chrono" style="font-size:1.4rem">${H(code.match(/.{4}/g).join('-'))}</p><p>Note-le ou fais une capture. Il ne sera plus affiché. Il sert si tu oublies ton mot de passe.</p><button class="p q" onclick="accueil()">Je l’ai noté</button></div></div>`);
+window.creerSecours=async()=>{
+ if(!confirm('Créer un nouveau code ? L’ancien ne marchera plus.'))return;
+ try{montrer((await api('nouveau_secours')).secours)}catch(e){alert(e.message)}
+};
+window.oubli=()=>show(`<div class="article"><button class="q" onclick="login()">← Retour</button><h1>Mot de passe oublié</h1><div class="c">
+ <label for="oId">Identifiant</label><input id="oId" autocapitalize="none">
+ <label for="oCode">Code de secours</label><input id="oCode" autocapitalize="none" autocomplete="off">
+ <label for="oMdp">Nouveau mot de passe</label><input id="oMdp" type="password" autocomplete="new-password">
+ <button class="p q" onclick="recuperer(this)">Changer mon mot de passe</button></div></div>`);
+window.recuperer=async b=>{
+ const prenom=$('oId').value.trim().toLowerCase(),nouveau=$('oMdp').value;
+ b.disabled=true;
+ try{
+  const r=await api('recuperer',{prenom,secours:$('oCode').value,nouveau});
+  moi={prenom,mdp:nouveau};localStorage.setItem('moi',JSON.stringify(moi));
+  await charger();montrer(r.secours);
+ }catch(e){alert(e.message);b.disabled=false}
+};
+const inscrire14=inscrire;
+inscrire=async()=>{
+ await inscrire14();
+ if(prete)try{montrer((await api('nouveau_secours')).secours)}catch(e){alert(e.message)}
+};
+const vue14=enhanceView;
+enhanceView=()=>{
+ vue14();
+ const m=$('m'),sortie=m.querySelector('[onclick="sortir()"]');
+ if(sortie)sortie.insertAdjacentHTML('beforebegin','<button type="button" class="q" onclick="creerSecours()">Mon code de secours</button>');
+ if($('identifiant')){
+  m.querySelectorAll('p.small').forEach(p=>{if(p.textContent.startsWith('Mot de passe oublié'))p.remove()});
+  $('loginMsg').insertAdjacentHTML('beforebegin','<button type="button" class="quiet" onclick="oubli()">Mot de passe oublié ?</button>');
+ }
+};
+if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth();
+})();
+</script>
 </body>
 </html>
