@@ -621,5 +621,127 @@ async function demander(b){
 }
 if(moi.prenom&&moi.mdp)charger().then(accueil,e=>{moi={};localStorage.removeItem('moi');login(e.message)});else login();
 </script>
+ <style>
+.retour{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:30;margin-bottom:12px;font-weight:600}
+.mic{display:block;margin:4px 0 12px;min-height:44px}
+.garder label{display:flex;gap:10px;align-items:center;padding:7px 0}
+.garder input{width:20px;height:20px;margin:0;flex:none}
+</style>
+<script>
+(()=>{
+/* ---------- Dictée vocale ---------- */
+const Reco=window.SpeechRecognition||window.webkitSpeechRecognition;
+let reco=null;
+window.dicter=(id,b)=>{
+ if(reco){const meme=reco.b===b;reco.stop();reco=null;if(meme)return}
+ if(!Reco)return alert('Dictée non disponible sur ce navigateur. Utilise le micro du clavier.');
+ const r=new Reco();r.lang='fr-FR';r.continuous=true;r.b=b;
+ r.onresult=e=>{
+  const el=$(id);if(!el)return;
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   if(!e.results[i].isFinal)continue;
+   let t=e.results[i][0].transcript.trim();
+   if(el.type==='search')t=t.replace(/[.?!]$/,'');
+   el.value=(el.value.trimEnd()+' '+t).trim();
+  }
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+ };
+ r.onerror=e=>{if(/not-allowed/.test(e.error))alert('Autorise le micro pour ce site dans les réglages du navigateur.')};
+ r.onend=()=>{b.textContent='🎤 Dicter';if(reco===r)reco=null};
+ reco=r;b.textContent='⏹ Arrêter la dictée';r.start();
+};
+const bouton=id=>`<button type="button" class="mic" onclick="dicter('${id}',this)">🎤 Dicter</button>`;
+const micro_=id=>$(id)?.insertAdjacentHTML('afterend',bouton(id));
+const quitter0=quitter;
+quitter=()=>{if(reco){reco.abort();reco=null}quitter0()};
+const assistant0=assistant;
+assistant=()=>{assistant0();micro_('question')};
+
+/* ---------- Boutons retour ---------- */
+const retour=action=>$('m').insertAdjacentHTML('afterbegin',`<button class="retour" onclick="${action}">← Retour</button>`);
+let origQ="choix('quiz')",origF="choix('flash')";
+const surAccueil=()=>document.querySelector('nav .active')?.dataset.tab==='accueil';
+const quiz0=quiz,flash0=flash,rq0=revoirQuiz,rc0=revoirCartes,question0=question,carte0=carte,fiche0=fiche,doc0=ouvrirDocument,voir0=voir,oral0=oral;
+quiz=f=>{origQ=surAccueil()?'accueil()':"choix('quiz')";quiz0(f)};
+flash=f=>{origF=surAccueil()?'accueil()':"choix('flash')";flash0(f)};
+revoirQuiz=()=>{origQ='accueil()';rq0()};
+revoirCartes=()=>{origF='accueil()';rc0()};
+question=()=>{question0();retour(origQ)};
+carte=()=>{carte0();retour(origF)};
+fiche=i=>{fiche0(i);retour('cours()')};
+ouvrirDocument=async id=>{await doc0(id);if($('m').querySelector('article'))retour('cours()')};
+voir=()=>{voir0();retour('cas()')};
+oral=()=>{oral0();retour('voir()')};
+
+/* ---------- Bibliothèque : filtre par bloc et matière ---------- */
+let bloc='',recherche='',categorie='tous';
+const biblio0=afficherBibliotheque,cours0=cours;
+afficherBibliotheque=(q='')=>{
+ biblio0(q);
+ if(!$('filtreBloc'))return;
+ recherche=q;categorie=$('filtreBibli').value;bloc=$('filtreBloc').value;
+ let visibles=0;
+ document.querySelectorAll('#listeBibli .course-card').forEach(c=>{
+  const ok=!bloc||c.querySelector('.badge').textContent.split(' ·')[0].startsWith(bloc);
+  c.style.display=ok?'':'none';if(ok)visibles++;
+ });
+ if(bloc&&!visibles)$('listeBibli').innerHTML='<div class="c vide-etat"><p>Aucun document pour ce choix.</p></div>';
+};
+cours=()=>{
+ cours0();if(!$('filtreBibli'))return;
+ const groupes=[1,2,3,4].map(n=>`<optgroup label="Bloc ${n}"><option value="${n}">Tout le bloc ${n}</option>${Object.entries(SB).filter(([k])=>k.startsWith(n+'.')).map(([k,v])=>`<option value="${k}">${k} ${H(v)}</option>`).join('')}</optgroup>`).join('');
+ $('filtreBibli').insertAdjacentHTML('afterend',`<label for="filtreBloc"><strong>Bloc ou matière</strong></label><select id="filtreBloc" onchange="afficherBibliotheque($('rechercheBibli').value)"><option value="">Tous</option>${groupes}<option value="CG">Culture générale</option><option value="AN">Anglais</option></select>`);
+ $('rechercheBibli').value=recherche;$('filtreBibli').value=categorie;$('filtreBloc').value=bloc;
+ micro_('rechercheBibli');micro_('tx');
+ afficherBibliotheque(recherche);
+};
+
+/* ---------- Prévisualisation modifiable ---------- */
+const SECTIONS={carte:'Carte mentale',introduction:'Introduction',resume:'Synthèse',retenir:'À retenir',pieges:'Pièges d’examen',exemple_sp3s:'Exemple SP3S',notions:'Notions clés et flashcards',qcm:'QCM'};
+const rendu0=renduImport,maj0=majImport,valider0=validerImports,carteM0=carteMentale;
+carteMentale=c=>c.fiche.sans_carte?'':carteM0(c);
+/* corrige aussi la consigne, qui perdait le curseur à chaque lettre */
+majImport=el=>{
+ if(el.dataset.field!=='consigne')return maj0(el);
+ const d=imports[el.dataset.i];if(d)d.consigne=el.value;
+};
+renduImport=()=>{
+ rendu0();
+ imports.forEach((d,i)=>{
+  if(!d.preview||d.done||d.type!=='cours')return;
+  d.masques=d.masques||{};
+  document.querySelector(`[data-import="${i}"]`)?.insertAdjacentHTML('beforeend',
+  `<div class="garder"><strong>Éléments à garder</strong>${Object.entries(SECTIONS).map(([k,v])=>`<label><input type="checkbox" ${d.masques[k]?'':'checked'} onchange="garder(${i},'${k}',this.checked)">${v}</label>`).join('')}</div>
+  <label for="modif${i}"><strong>Demander une modification à l’IA</strong></label>
+  <textarea id="modif${i}" rows="3" style="min-height:80px" placeholder="Ex. : enlève le chapitre 2" oninput="imports[${i}].demande=this.value">${H(d.demande||'')}</textarea>${bouton('modif'+i)}
+  <button class="p" onclick="modifierIA(${i},this)">Modifier avec l’IA</button>
+  ${d.avant?`<button onclick="annulerModif(${i})">Annuler la modification</button>`:''}`);
+ });
+};
+window.garder=(i,k,oui)=>{imports[i].masques[k]=!oui};
+window.modifierIA=async(i,b)=>{
+ const d=imports[i],demande=(d.demande||'').trim();
+ if(!demande)return alert('Écris ou dicte ce que tu veux changer.');
+ b.disabled=true;b.textContent='Modification en cours…';
+ const modifs=[...(d.modifs||[]),demande];
+ try{
+  const r=await api('previsualiser_import',{type_document:d.type,sous_bloc:d.bloc,titre:d.preview.titre,consigne:[d.consigne,...modifs].filter(Boolean).join('\n'),texte:d.text.slice(0,60000)});
+  d.avant={preview:d.preview,modifs:d.modifs||[]};
+  r.titre=d.preview.titre;d.preview=r;d.modifs=modifs;d.demande='';
+  renduImport();
+ }catch(e){alert(e.message);b.disabled=false;b.textContent='Modifier avec l’IA'}
+};
+window.annulerModif=i=>{const d=imports[i];d.preview=d.avant.preview;d.modifs=d.avant.modifs;d.avant=null;renduImport()};
+validerImports=async b=>{
+ const originaux=imports.map(d=>{
+  const f=d.preview?.fiche;if(!f||d.done)return null;
+  const copie={...f};
+  for(const k in d.masques||{})if(d.masques[k]){if(k==='carte')copie.sans_carte=true;else delete copie[k]}
+  d.preview.fiche=copie;return[d,f];
+ });
+ try{await valider0(b)}finally{originaux.forEach(x=>{if(x&&!x[0].done&&x[0].preview)x[0].preview.fiche=x[1]})}
+};
+})();
+</script>
 </body>
 </html>
