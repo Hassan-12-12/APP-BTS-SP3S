@@ -1250,5 +1250,62 @@ enhanceView=()=>{
 if($('m').querySelector('.ring'))accueil();
 })();
 </script>
+ <style>
+.grille-choix{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.grille-choix .menu{margin:0;border:2px solid var(--k);border-radius:22px;background:color-mix(in srgb,var(--k) 12%,var(--surface))}
+.grille-choix .menu[open]{grid-column:1/-1;background:linear-gradient(160deg,color-mix(in srgb,var(--k) 12%,var(--surface)),var(--surface) 55%)}
+.grille-choix .menu:not([open])>summary{flex-direction:column;justify-content:center;gap:6px;min-height:140px;text-align:center}
+.grille-choix .menu:not([open])>summary span{flex:none}
+.grille-choix summary b{font-size:.95rem}
+.choix.tout{padding:18px;border-radius:18px}
+.choix.tout .jauge i{background:currentColor}
+.ico{width:34px;height:34px;fill:none;stroke:var(--k);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<script>
+(()=>{
+/* ---------- QCM et cartes ---------- */
+const choix11=choix;
+choix=mode=>{
+ choix11(mode);
+ const a=$('m').querySelector('.article'),h=a?.querySelector('h1');if(!h)return;
+ h.previousElementSibling?.remove();
+ h.nextElementSibling?.remove();
+ h.outerHTML=`<div class="hero-cas"><h1>${mode==='quiz'?'Mes QCM':'Mes cartes'}</h1><p>${mode==='quiz'?'Choisis une matière et teste tes connaissances.':'Choisis une matière et mémorise les notions.'}</p></div>`;
+ a.querySelector(':scope>.choix')?.classList.add('p','tout');
+ const g=document.createElement('div');g.className='grille-choix';
+ a.querySelectorAll(':scope>details.menu').forEach((d,i)=>{
+  d.querySelector('summary>b').textContent=['1','2','3','4','CG','EN'][i];
+  g.appendChild(d);
+ });
+ a.appendChild(g);
+};
+
+/* ---------- Cas : icônes sobres ---------- */
+const svg=d=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICO={
+ note:svg('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>'),
+ compta:svg('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h1M12 12h0M16 12h0M8 16h1M12 16h0M16 16h0"/>'),
+ relation:svg('<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M17 14a6 6 0 0 1 4 6"/>'),
+ recherche:svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')
+};
+const cas11=cas;
+cas=()=>{
+ cas11();
+ const a=$('m').querySelector('.article');if(!a)return;
+ const titre=a.querySelector('.hero-cas h1');if(titre)titre.textContent='Mes cas pratiques';
+ a.querySelectorAll('.tuiles button').forEach(b=>{
+  const o=b.getAttribute('onclick');
+  const k=o.startsWith('creer(3')?'note':o.startsWith('creer(4')?'compta':o.startsWith('miseWeb')?'recherche':'relation';
+  b.querySelector('b').innerHTML=ICO[k];
+ });
+ a.querySelectorAll('.travail').forEach(c=>{
+  const b=c.querySelector(':scope>b'),e=b.textContent.trim();
+  b.innerHTML=ICO[e==='💼'?'compta':e==='🤝'?'relation':'note'];
+  const s=c.querySelector('small');s.textContent=s.textContent.replace(/(✅|✍️|🆕|💬)\s*/g,'');
+ });
+ a.querySelectorAll('summary').forEach(s=>s.textContent=s.textContent.replace('📎 ',''));
+};
+})();
+</script>
 </body>
 </html>
