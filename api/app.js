@@ -30,15 +30,13 @@ async function ia(consigne, modele = 'gemini-3.5-flash-lite', essai = 1) {
   catch (e) { throw new Error("Réponse de l'IA illisible, relance la demande"); }
 }
 
-// Un cours privé n'est visible que par la personne qui l'a déposé
 const visible = (c, pseudo) => !c.fiche?.prive || c.fiche.auteur === pseudo;
+const libVisible = (d, pseudo) => !d.prive || d.auteur === pseudo;
 
-// Texte des cours visibles, en partageant la place entre eux
 async function memoire(pseudo, filtre, max = 45000) {
   const lignes = (await base(`cours?select=titre,fiche${filtre}&order=cree.desc&limit=1000`)).filter(c => visible(c, pseudo));
   const refs = (await base('bibliotheque_documents?select=titre,type_document,sous_bloc,texte_source,prive,auteur&order=cree.desc&limit=100'))
-    .filter(d => !d.prive || d.auteur === pseudo)
-    ;
+    .filter(d => libVisible(d, pseudo));
   const elements = [
     ...lignes.map(c => ({ titre: c.titre, type: 'cours', texte: c.fiche.texte_source || JSON.stringify(c.fiche) })),
     ...refs.map(d => ({ titre: d.titre, type: d.type_document, texte: d.texte_source }))
@@ -49,7 +47,6 @@ async function memoire(pseudo, filtre, max = 45000) {
 
 const TYPES_DOCUMENTS = ['referentiel', 'exercice', 'corrige', 'complement'];
 const BLOCS_SP3S = ['1.1','1.2','1.3','1.4','1.5','2.1','2.2','3.1','3.2','3.3','4.1','4.2','4.3','CG','AN'];
-const libVisible = (d, pseudo) => !d.prive || d.auteur === pseudo;
 
 const FORMAT_CAS = `JSON :
 {"titre":"","contexte":"structure et situation en 5 à 6 lignes","annexes":[{"titre":"","texte":"","graphique":{"labels":[""],"valeurs":[0]}}],"consigne":""}
@@ -58,6 +55,7 @@ const FORMAT_CAS = `JSON :
 module.exports = async (req, res) => {
   const b = req.body || {};
   const pseudo = String(b.prenom || '').trim().toLowerCase();
+  const adminUser = String(E.ADMIN_USER || 'hassan').trim().toLowerCase();
   const qui = 'suivi?prenom=eq.' + encodeURIComponent(pseudo);
   try {
     if (b.action === 'inscrire') {
@@ -65,12 +63,13 @@ module.exports = async (req, res) => {
       if (pseudo.length < 2 || String(b.mdp || '').length < 4) return res.status(400).json({ erreur: 'Identifiant (2 car. min) et mot de passe (4 car. min) requis' });
       const existe = await base(qui);
       if (existe && existe.length) return res.status(409).json({ erreur: 'Cet identifiant est déjà utilisé' });
-      await base('suivi', 'POST', { prenom: pseudo, mdp: hash(b.mdp), data: { xp: 0, q: {}, min: {} } });
+      await base('suivi', 'POST', { prenom: pseudo, mdp: hash(b.mdp), data: { xp: 0, q: {}, min: {}, bloque: false } });
       return res.json({ ok: true });
     }
 
     if (b.action === 'recuperer') {
       const u = (await base(qui))?.[0];
+      if (u?.data?.bloque) return res.status(403).json({ erreur: 'Compte suspendu, contacte l’administrateur' });
       const code = String(b.secours || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
       if (!u?.secours || u.secours !== hash(code)) return res.status(401).json({ erreur: 'Identifiant ou code de secours incorrect' });
       if (String(b.nouveau || '').length < 4) return res.status(400).json({ erreur: '4 caractères minimum' });
@@ -78,10 +77,20 @@ module.exports = async (req, res) => {
       await base(qui, 'PATCH', { mdp: hash(b.nouveau), secours: hash(neuf) });
       return res.json({ secours: neuf });
     }
-    
-    const admin = Boolean(E.ADMIN_CODE && b.mdp === E.ADMIN_CODE);
+
+    // Authentification stricte : ADMIN_CODE ne vaut que pour le compte admin (hassan)
     const user = (await base(qui))?.[0];
-    if (!pseudo || (!admin && (!user || user.mdp !== hash(b.mdp)))) return res.status(401).json({ erreur: 'Identifiant ou mot de passe incorrect' });
+    const isAdminCode = Boolean(E.ADMIN_CODE && pseudo === adminUser && b.mdp === E.ADMIN_CODE);
+    const isUserLogin = Boolean(user && user.mdp === hash(b.mdp));
+
+    if (!pseudo || (!isAdminCode && !isUserLogin)) {
+      return res.status(401).json({ erreur: 'Identifiant ou mot de passe incorrect' });
+    }
+
+    const admin = pseudo === adminUser || Boolean(user?.data?.admin);
+    if (!admin && user?.data?.bloque) {
+      return res.status(403).json({ erreur: 'Compte suspendu, contacte l’administrateur' });
+    }
 
     if (b.action === 'changer_mdp' || b.action === 'reinit_mdp') {
       const reinit = b.action === 'reinit_mdp';
@@ -99,7 +108,40 @@ module.exports = async (req, res) => {
       await base(qui, 'PATCH', { secours: hash(neuf) });
       return res.json({ secours: neuf });
     }
-    
+
+    if (b.action === 'lister_utilisateurs') {
+      if (!admin) return res.status(403).json({ erreur: 'Réservé à l’administrateur' });
+      const lignes = await base('suivi?select=prenom,data&order=prenom.asc&limit=500');
+      return res.json({
+        utilisateurs: (lignes || []).map(u => ({
+          prenom: u.prenom,
+          xp: Number(u.data?.xp || 0),
+          bloque: Boolean(u.data?.bloque),
+          admin: Boolean(u.data?.admin) || u.prenom === adminUser
+        }))
+      });
+    }
+
+    if (b.action === 'toggle_blocage_utilisateur') {
+      if (!admin) return res.status(403).json({ erreur: 'Réservé à l’administrateur' });
+      const cible = String(b.cible || '').trim().toLowerCase();
+      if (!cible || cible === adminUser) return res.status(400).json({ erreur: 'Action impossible sur ce compte' });
+      const filtre = 'suivi?prenom=eq.' + encodeURIComponent(cible);
+      const u = (await base(filtre))?.[0];
+      if (!u) return res.status(404).json({ erreur: 'Utilisateur introuvable' });
+      const nextData = { ...(u.data || {}), bloque: Boolean(b.bloque) };
+      await base(filtre, 'PATCH', { data: nextData });
+      return res.json({ ok: true });
+    }
+
+    if (b.action === 'supprimer_utilisateur') {
+      if (!admin) return res.status(403).json({ erreur: 'Réservé à l’administrateur' });
+      const cible = String(b.cible || '').trim().toLowerCase();
+      if (!cible || cible === adminUser) return res.status(400).json({ erreur: 'Suppression impossible sur ce compte' });
+      await base('suivi?prenom=eq.' + encodeURIComponent(cible), 'DELETE');
+      return res.json({ ok: true });
+    }
+
     let out = { ok: true };
     if (b.action === 'charger') {
       const cours = (await base('cours?select=*&order=sous_bloc,cree&limit=1000')).filter(c => visible(c, pseudo));
@@ -137,7 +179,8 @@ module.exports = async (req, res) => {
       const d = (await base('bibliotheque_documents?select=*&id=eq.' + Number(b.id)))[0];
       if (!d || !libVisible(d, pseudo)) return res.status(403).json({ erreur: 'Document non accessible' });
       out = { texte: d.texte_source || '' };
-} else if (b.action === 'modifier_cours') {
+
+    } else if (b.action === 'modifier_cours') {
       const id = Number(b.id);
       const c = (await base('cours?select=fiche&id=eq.' + id))[0];
       if (!c || !visible(c, pseudo) || (c.fiche.auteur !== pseudo && !admin)) return res.status(403).json({ erreur: 'Modification réservée au propriétaire' });
@@ -153,23 +196,7 @@ module.exports = async (req, res) => {
 DEMANDE : ${String(b.demande || '').slice(0, 2000)}
 FICHE : ${JSON.stringify(b.fiche).slice(0, 60000)}`) };
 
-} else if (b.action === 'modifier_cours') {
-      const id = Number(b.id);
-      const c = (await base('cours?select=fiche&id=eq.' + id))[0];
-      if (!c || !visible(c, pseudo) || (c.fiche.auteur !== pseudo && !admin)) return res.status(403).json({ erreur: 'Modification réservée au propriétaire' });
-      const titre = String(b.titre || '').trim().slice(0, 180);
-      const bloc = String(b.sous_bloc || '');
-      if (!titre || !BLOCS_SP3S.includes(bloc) || !b.fiche || typeof b.fiche !== 'object') throw new Error('Titre, bloc ou contenu manquant');
-      const fiche = { ...c.fiche, ...b.fiche, auteur: c.fiche.auteur, prive: c.fiche.prive, texte_source: c.fiche.texte_source, fichier_nom: c.fiche.fichier_nom };
-      const maj = await base('cours?id=eq.' + id, 'PATCH', { titre, sous_bloc: bloc, fiche }, 'return=representation');
-      if (!maj?.length) throw new Error('La base a refusé la modification (droit UPDATE sur la table cours)');
-
-    } else if (b.action === 'modifier_ia') {
-      out = { fiche: await ia(`Voici une fiche de révision en JSON. Applique uniquement la demande, recopie tout le reste à l'identique et garde la même structure. N'invente rien. Réponds avec la fiche complète en JSON.
-DEMANDE : ${String(b.demande || '').slice(0, 2000)}
-FICHE : ${JSON.stringify(b.fiche).slice(0, 60000)}`) };
-
-      } else if (b.action === 'visibilite') {
+    } else if (b.action === 'visibilite') {
       const table = b.doc ? 'bibliotheque_documents' : 'cours';
       const id = Number(b.id), prive = Boolean(b.prive);
       const x = (await base(`${table}?select=*&id=eq.${id}`))[0];
@@ -178,11 +205,23 @@ FICHE : ${JSON.stringify(b.fiche).slice(0, 60000)}`) };
       if (prive && !admin) return res.status(403).json({ erreur: 'Un partage public est définitif' });
       const maj = await base(`${table}?id=eq.${id}`, 'PATCH', b.doc ? { prive } : { fiche: { ...x.fiche, prive } }, 'return=representation');
       if (!maj?.length) throw new Error('La base a refusé la modification (droit UPDATE)');
-      
+
     } else if (b.action === 'supprimer_document') {
       const d = (await base('bibliotheque_documents?select=id,prive,auteur&id=eq.' + Number(b.id)))[0];
-      if (!d || (d.auteur !== pseudo && !admin)) return res.status(403).json({ erreur: 'Suppression réservée au propriétaire' });
+      if (!d) return res.status(404).json({ erreur: 'Document introuvable' });
+      const autorise = admin || (!d.prive ? false : d.auteur === pseudo);
+      if (!autorise) return res.status(403).json({ erreur: 'Un document public ne peut pas être supprimé par un étudiant' });
       await base('bibliotheque_documents?id=eq.' + Number(b.id), 'DELETE');
+
+    } else if (b.action === 'supprimer') {
+      const c = (await base('cours?select=fiche&id=eq.' + Number(b.id)))[0];
+      if (!c) return res.status(404).json({ erreur: 'Cours introuvable' });
+      const estPrive = Boolean(c.fiche?.prive);
+      const estAuteur = c.fiche?.auteur === pseudo;
+      // Admin : tout cours (public ou privé, y compris d'un étudiant). Étudiant : uniquement son cours privé.
+      const autorise = admin || (estPrive && estAuteur);
+      if (!autorise) return res.status(403).json({ erreur: 'Un cours public ne peut pas être supprimé par un étudiant' });
+      await base('cours?id=eq.' + Number(b.id), 'DELETE');
 
     } else if (b.action === 'previsualiser_import') {
       const type = String(b.type_document || 'cours');
@@ -235,62 +274,8 @@ ${texteSource.slice(0, 30000)}`);
       } else throw new Error('Type de document inconnu');
 
     } else if (b.action === 'suivi') {
-      await base('suivi', 'POST', { prenom: pseudo, mdp: user ? user.mdp : hash(b.mdp), data: b.data }, 'resolution=merge-duplicates');
-
-} else if (b.action === 'guide') {
-      out = await ia(`Tu es un tuteur de BTS SP3S. Guide l'étudiant dans cet exercice UNE étape à la fois. Au début, annonce brièvement les étapes puis pose la première question. Ensuite, dis ce qui est juste ou faux dans sa réponse, corrige avec bienveillance, puis passe à la suite. Ne donne la solution d'une étape que s'il la demande. N'invente aucune donnée absente de l'énoncé. JSON : {"reponse":""}
-MATIÈRE : ${String(b.matiere).slice(0, 40)}
-PRÉCISIONS : ${String(b.info || '').slice(0, 1000)}
-ÉNONCÉ : ${String(b.enonce).slice(0, 15000)}
-ÉCHANGES : ${JSON.stringify((b.historique || []).slice(-12)).slice(0, 12000)}
-MESSAGE : ${String(b.message || "Commençons l'exercice.").slice(0, 4000)}`);
-
-    } else if (b.action === 'mise_web') {
-      const cours = await memoire(pseudo, '&sous_bloc=eq.1.4', 20000);
-      const demande = `Crée une nouvelle mise en situation BTS SP3S, compétence 1.4 (relation client et fidélisation), inspirée de tendances réelles et récentes du secteur sanitaire et social en France. Entreprise fictive, 4 annexes chiffrées cohérentes dont 2 avec graphique. Indique que les chiffres de l'entreprise sont fictifs. Réponds uniquement en ${FORMAT_CAS}
-COURS :
-${cours}`;
-      try {
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${E.GEMINI_API_KEY}`, {
-          method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: demande }] }], tools: [{ google_search: {} }] })
-        });
-        const d = await r.json();
-        const c = d.candidates?.[0];
-        const t = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-        out = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
-        const sources = (c.groundingMetadata?.groundingChunks || []).map(x => x.web && `${x.web.title} : ${x.web.uri}`).filter(Boolean).slice(0, 5);
-        out.annexes = [...(out.annexes || []), { titre: sources.length ? 'Sources consultées' : 'Créé sans source internet', texte: sources.join('\n') }];
-      } catch (e) {
-        out = await ia(demande);
-        out.annexes = [...(out.annexes || []), { titre: 'Recherche internet indisponible', texte: 'Ce cas a été créé sans recherche.' }];
-      }
-
-} else if (b.action === 'modifier_cours') {
-      const id = Number(b.id);
-      const c = (await base('cours?select=fiche&id=eq.' + id))[0];
-      if (!c || !visible(c, pseudo) || (c.fiche.auteur !== pseudo && !admin)) return res.status(403).json({ erreur: 'Modification réservée au propriétaire' });
-      const titre = String(b.titre || '').trim().slice(0, 180);
-      const bloc = String(b.sous_bloc || '');
-      if (!titre || !BLOCS_SP3S.includes(bloc) || !b.fiche || typeof b.fiche !== 'object') throw new Error('Titre, bloc ou contenu manquant');
-      const fiche = { ...c.fiche, ...b.fiche, auteur: c.fiche.auteur, prive: c.fiche.prive, texte_source: c.fiche.texte_source, fichier_nom: c.fiche.fichier_nom };
-      const maj = await base('cours?id=eq.' + id, 'PATCH', { titre, sous_bloc: bloc, fiche }, 'return=representation');
-      if (!maj?.length) throw new Error('La base a refusé la modification (droit UPDATE sur la table cours)');
-
-    } else if (b.action === 'modifier_ia') {
-      out = { fiche: await ia(`Voici une fiche de révision en JSON. Applique uniquement la demande, recopie tout le reste à l'identique et garde la même structure. N'invente rien. Réponds avec la fiche complète en JSON.
-DEMANDE : ${String(b.demande || '').slice(0, 2000)}
-FICHE : ${JSON.stringify(b.fiche).slice(0, 60000)}`) };
-
-    } else if (b.action === 'visibilite') {
-      const table = b.doc ? 'bibliotheque_documents' : 'cours';
-      const id = Number(b.id), prive = Boolean(b.prive);
-      const x = (await base(`${table}?select=*&id=eq.${id}`))[0];
-      const info = b.doc ? x : x?.fiche;
-      if (!info || (!admin && info.auteur !== pseudo)) return res.status(403).json({ erreur: 'Réservé au propriétaire' });
-      if (prive && !admin) return res.status(403).json({ erreur: 'Un partage public est définitif' });
-      const maj = await base(`${table}?id=eq.${id}`, 'PATCH', b.doc ? { prive } : { fiche: { ...x.fiche, prive } }, 'return=representation');
-      if (!maj?.length) throw new Error('La base a refusé la modification (droit UPDATE)');
+      const dataFusionnee = { ...(user?.data || {}), ...(b.data || {}), bloque: Boolean(user?.data?.bloque), admin: Boolean(user?.data?.admin) };
+      await base('suivi', 'POST', { prenom: pseudo, mdp: user ? user.mdp : hash(b.mdp), data: dataFusionnee }, 'resolution=merge-duplicates');
 
     } else if (b.action === 'guide') {
       out = await ia(`Tu es un tuteur de BTS SP3S. Guide l'étudiant dans cet exercice UNE étape à la fois. Au début, annonce brièvement les étapes puis pose la première question. Ensuite, dis ce qui est juste ou faux dans sa réponse, corrige avec bienveillance, puis passe à la suite. Ne donne la solution d'une étape que s'il la demande. N'invente aucune donnée absente de l'énoncé. JSON : {"reponse":""}
@@ -320,12 +305,6 @@ ${cours}`;
         out = await ia(demande);
         out.annexes = [...(out.annexes || []), { titre: 'Recherche internet indisponible', texte: 'Ce cas a été créé sans recherche.' }];
       }
-      
-    } else if (b.action === 'supprimer') {
-      const c = (await base('cours?select=fiche&id=eq.' + Number(b.id)))[0];
-      const sien = c?.fiche?.prive && c.fiche.auteur === pseudo;
-      if (!sien && !(admin && c && visible(c, pseudo))) return res.status(403).json({ erreur: 'Suppression réservée au propriétaire' });
-      await base('cours?id=eq.' + Number(b.id), 'DELETE');
 
     } else if (b.action === 'ajouter') {
       const texteSource = String(b.texte).slice(0, 60000);
