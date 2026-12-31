@@ -73,6 +73,17 @@ module.exports = async (req, res) => {
     const user = (await base(qui))?.[0];
     if (!pseudo || (!admin && (!user || user.mdp !== hash(b.mdp)))) return res.status(401).json({ erreur: 'Identifiant ou mot de passe incorrect' });
 
+    if (b.action === 'changer_mdp' || b.action === 'reinit_mdp') {
+      const reinit = b.action === 'reinit_mdp';
+      if (reinit && !admin) return res.status(403).json({ erreur: 'Réservé à l’administrateur' });
+      const cible = reinit ? String(b.cible || '').trim().toLowerCase() : pseudo;
+      const filtre = 'suivi?prenom=eq.' + encodeURIComponent(cible);
+      if (String(b.nouveau || '').length < 4) return res.status(400).json({ erreur: '4 caractères minimum' });
+      if (!(await base(filtre)).length) return res.status(404).json({ erreur: 'Identifiant introuvable' });
+      await base(filtre, 'PATCH', { mdp: hash(b.nouveau) });
+      return res.json({ ok: true });
+    }
+    
     let out = { ok: true };
     if (b.action === 'charger') {
       const cours = (await base('cours?select=*&order=sous_bloc,cree&limit=1000')).filter(c => visible(c, pseudo));
