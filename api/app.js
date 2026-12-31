@@ -31,12 +31,11 @@ async function ia(consigne, modele = 'gemini-3.5-flash-lite', essai = 1) {
 }
 
 const visible = (c, pseudo) => !c.fiche?.prive || c.fiche.auteur === pseudo;
-const libVisible = (d, pseudo) => !d.prive || d.auteur === pseudo;
 
 async function memoire(pseudo, filtre, max = 45000) {
   const lignes = (await base(`cours?select=titre,fiche${filtre}&order=cree.desc&limit=1000`)).filter(c => visible(c, pseudo));
   const refs = (await base('bibliotheque_documents?select=titre,type_document,sous_bloc,texte_source,prive,auteur&order=cree.desc&limit=100'))
-    .filter(d => libVisible(d, pseudo));
+    .filter(d => !d.prive || d.auteur === pseudo);
   const elements = [
     ...lignes.map(c => ({ titre: c.titre, type: 'cours', texte: c.fiche.texte_source || JSON.stringify(c.fiche) })),
     ...refs.map(d => ({ titre: d.titre, type: d.type_document, texte: d.texte_source }))
@@ -47,6 +46,7 @@ async function memoire(pseudo, filtre, max = 45000) {
 
 const TYPES_DOCUMENTS = ['referentiel', 'exercice', 'corrige', 'complement'];
 const BLOCS_SP3S = ['1.1','1.2','1.3','1.4','1.5','2.1','2.2','3.1','3.2','3.3','4.1','4.2','4.3','CG','AN'];
+const libVisible = (d, pseudo) => !d.prive || d.auteur === pseudo;
 
 const FORMAT_CAS = `JSON :
 {"titre":"","contexte":"structure et situation en 5 à 6 lignes","annexes":[{"titre":"","texte":"","graphique":{"labels":[""],"valeurs":[0]}}],"consigne":""}
@@ -55,7 +55,6 @@ const FORMAT_CAS = `JSON :
 module.exports = async (req, res) => {
   const b = req.body || {};
   const pseudo = String(b.prenom || '').trim().toLowerCase();
-  const adminUser = String(E.ADMIN_USER || 'hassan').trim().toLowerCase();
   const qui = 'suivi?prenom=eq.' + encodeURIComponent(pseudo);
   try {
     if (b.action === 'inscrire') {
@@ -78,7 +77,8 @@ module.exports = async (req, res) => {
       return res.json({ secours: neuf });
     }
 
-    // Authentification stricte : ADMIN_CODE ne vaut que pour le compte admin (hassan)
+    // Authentification stricte : ADMIN_CODE ne vaut que pour ADMIN_USER (ou un compte admin en base)
+    const adminUser = String(E.ADMIN_USER || 'admin').trim().toLowerCase();
     const user = (await base(qui))?.[0];
     const isAdminCode = Boolean(E.ADMIN_CODE && pseudo === adminUser && b.mdp === E.ADMIN_CODE);
     const isUserLogin = Boolean(user && user.mdp === hash(b.mdp));
@@ -86,8 +86,7 @@ module.exports = async (req, res) => {
     if (!pseudo || (!isAdminCode && !isUserLogin)) {
       return res.status(401).json({ erreur: 'Identifiant ou mot de passe incorrect' });
     }
-
-    const admin = pseudo === adminUser || Boolean(user?.data?.admin);
+    const admin = isAdminCode || Boolean(user?.data?.admin);
     if (!admin && user?.data?.bloque) {
       return res.status(403).json({ erreur: 'Compte suspendu, contacte l’administrateur' });
     }
@@ -109,6 +108,7 @@ module.exports = async (req, res) => {
       return res.json({ secours: neuf });
     }
 
+    // Gestion des utilisateurs (admin uniquement)
     if (b.action === 'lister_utilisateurs') {
       if (!admin) return res.status(403).json({ erreur: 'Réservé à l’administrateur' });
       const lignes = await base('suivi?select=prenom,data&order=prenom.asc&limit=500');
@@ -208,19 +208,14 @@ FICHE : ${JSON.stringify(b.fiche).slice(0, 60000)}`) };
 
     } else if (b.action === 'supprimer_document') {
       const d = (await base('bibliotheque_documents?select=id,prive,auteur&id=eq.' + Number(b.id)))[0];
-      if (!d) return res.status(404).json({ erreur: 'Document introuvable' });
-      const autorise = admin || (!d.prive ? false : d.auteur === pseudo);
-      if (!autorise) return res.status(403).json({ erreur: 'Un document public ne peut pas être supprimé par un étudiant' });
+      if (!d || (d.auteur !== pseudo && !admin)) return res.status(403).json({ erreur: 'Suppression réservée au propriétaire' });
       await base('bibliotheque_documents?id=eq.' + Number(b.id), 'DELETE');
 
     } else if (b.action === 'supprimer') {
       const c = (await base('cours?select=fiche&id=eq.' + Number(b.id)))[0];
       if (!c) return res.status(404).json({ erreur: 'Cours introuvable' });
-      const estPrive = Boolean(c.fiche?.prive);
-      const estAuteur = c.fiche?.auteur === pseudo;
-      // Admin : tout cours (public ou privé, y compris d'un étudiant). Étudiant : uniquement son cours privé.
-      const autorise = admin || (estPrive && estAuteur);
-      if (!autorise) return res.status(403).json({ erreur: 'Un cours public ne peut pas être supprimé par un étudiant' });
+      const estProprietaire = c.fiche?.auteur === pseudo;
+      if (!admin && !estProprietaire) return res.status(403).json({ erreur: 'Suppression réservée au propriétaire' });
       await base('cours?id=eq.' + Number(b.id), 'DELETE');
 
     } else if (b.action === 'previsualiser_import') {
