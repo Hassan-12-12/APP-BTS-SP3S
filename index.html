@@ -322,7 +322,8 @@ function setActive(tab){
 }
 function majNavigation(){const k=S.casEnCours;$('casDot').hidden=!(k&&!k.correction)}
 setInterval(()=>{if(prete&&!document.hidden){S.min[jour()]=(S.min[jour()]||0)+1;sync()}},60000);
-const tous=(cle,f='')=>C.filter(c=>c.sous_bloc.startsWith(f)).flatMap(c=>[].concat(c.fiche[cle]||[]).map((x,i)=>({...x,id:c.id+'-'+i,sb:c.sous_bloc})));
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
+ const tous=(cle,f='')=>C.filter(c=>c.sous_bloc.startsWith(f)).flatMap(c=>[].concat(c.fiche[cle]||[]).map((x,i)=>({...x,id:c.id+'-'+i,sb:c.sous_bloc})));
 const bandeau=()=>{
  const k=S.casEnCours;
  return k&&!k.correction?encadre('Reprendre ton cas pratique','warning',`<p>${H(k.sujet.titre||'Cas bloc '+k.bloc)}</p><button class="p" onclick="voir()">Reprendre ma copie</button>`):'';
