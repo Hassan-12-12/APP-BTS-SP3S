@@ -743,5 +743,64 @@ validerImports=async b=>{
 };
 })();
 </script>
+ <script>
+(()=>{
+/* ---------- Masquer / afficher les fiches ---------- */
+let masque=false;
+const appliquer=()=>{
+ const l=$('listeBibli'),b=$('btnMasque');if(!l||!b)return;
+ l.style.display=masque?'none':'';
+ b.textContent=masque?'Afficher toutes les fiches':'Masquer toutes les fiches';
+};
+window.basculerFiches=()=>{masque=!masque;appliquer()};
+const cours1=cours;
+cours=()=>{
+ cours1();
+ $('listeBibli')?.insertAdjacentHTML('beforebegin','<button type="button" class="q" id="btnMasque" onclick="basculerFiches()"></button>');
+ appliquer();
+};
+
+/* ---------- Rappel de révision dans l'agenda ---------- */
+const TITRE='C’est l’heure de réviser !';
+function reglage(){
+ const h=$('rappelHeure').value;if(!h){alert('Choisis une heure.');return null}
+ const jours=$('rappelJours').value;
+ localStorage.setItem('rappel',JSON.stringify({h,jours}));
+ const d=new Date(),[hh,mm]=h.split(':').map(Number);
+ d.setHours(hh,mm,0,0);
+ if(d<=new Date())d.setDate(d.getDate()+1);
+ while(jours==='semaine'&&(d.getDay()%6===0))d.setDate(d.getDate()+1);
+ const f=x=>x.getFullYear()+String(x.getMonth()+1).padStart(2,'0')+String(x.getDate()).padStart(2,'0')+'T'+String(x.getHours()).padStart(2,'0')+String(x.getMinutes()).padStart(2,'0')+'00';
+ return{debut:f(d),fin:f(new Date(+d+36e5)),regle:jours==='semaine'?'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR':'FREQ=DAILY'};
+}
+window.rappelGoogle=()=>{
+ const r=reglage();if(!r)return;
+ const p=new URLSearchParams({action:'TEMPLATE',text:TITRE,dates:r.debut+'/'+r.fin,recur:'RRULE:'+r.regle,ctz:Intl.DateTimeFormat().resolvedOptions().timeZone,details:location.href});
+ window.open('https://calendar.google.com/calendar/render?'+p,'_blank');
+};
+window.rappelAgenda=()=>{
+ const r=reglage();if(!r)return;
+ const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Revision SP3S//FR','BEGIN:VEVENT','UID:'+Date.now()+'@revision-sp3s','DTSTAMP:'+stamp,'DTSTART:'+r.debut,'DTEND:'+r.fin,'RRULE:'+r.regle,'SUMMARY:'+TITRE,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+TITRE,'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+ a.download='rappel-revision.ics';document.body.appendChild(a);a.click();a.remove();
+};
+const vue0=enhanceView;
+enhanceView=()=>{
+ const ring=$('m').querySelector('.ring');
+ if(ring){
+  let s={h:'18:00',jours:'tous'};
+  try{s=JSON.parse(localStorage.getItem('rappel'))||s}catch(e){}
+  ring.closest('.c').insertAdjacentHTML('afterend',`<div class="c wide"><h3>Rappel de révision</h3>
+  <label for="rappelHeure">Heure</label><input id="rappelHeure" type="time" value="${H(s.h)}">
+  <label for="rappelJours">Jours</label><select id="rappelJours"><option value="tous">Tous les jours</option><option value="semaine" ${s.jours==='semaine'?'selected':''}>Du lundi au vendredi</option></select>
+  <div class="actions"><button class="p" onclick="rappelAgenda()">Ajouter à l’agenda du téléphone</button><button onclick="rappelGoogle()">Ajouter à Google Agenda</button></div></div>`);
+ }
+ vue0();
+};
+if($('m').querySelector('.ring'))accueil();
+})();
+</script>
 </body>
 </html>
