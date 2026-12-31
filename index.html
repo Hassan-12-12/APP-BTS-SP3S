@@ -1364,5 +1364,43 @@ enhanceView=()=>{
 if($('m').querySelector('.ring'))accueil();
 })();
 </script>
+ <style>
+#haut{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:19;width:44px;height:44px;padding:0;border-radius:50%;box-shadow:var(--shadow);opacity:0;visibility:hidden;translate:0 10px;transition:opacity .25s,translate .25s,visibility .25s}
+#haut.on{opacity:1;visibility:visible;translate:0 0}
+@media(hover:hover) and (pointer:fine){
+ .penche{position:relative}
+ .flash-stage{border-radius:22px;transition:transform .2s ease-out}
+ .halo{position:absolute;inset:0;z-index:1;border-radius:inherit;pointer-events:none;background:radial-gradient(220px circle at var(--x) var(--y),color-mix(in srgb,var(--primary) 13%,transparent),transparent 70%)}
+ button.p{transition:translate .18s ease-out,box-shadow .2s,background .18s,transform .18s}
+ button.p:hover:not(:disabled){box-shadow:0 6px 18px color-mix(in srgb,var(--primary) 35%,transparent)}
+}
+</style>
+<script>
+(()=>{
+/* ---------- Retour en haut (ordinateur et mobile) ---------- */
+const haut=document.createElement('button');
+haut.id='haut';haut.type='button';haut.textContent='↑';haut.setAttribute('aria-label','Remonter en haut');
+haut.onclick=()=>scrollTo({top:0,behavior:calme()?'instant':'smooth'});
+document.body.appendChild(haut);
+addEventListener('scroll',()=>haut.classList.toggle('on',scrollY>400),{passive:true});
+
+/* ---------- Effets de souris (ordinateur seulement) ---------- */
+const souris=matchMedia('(hover: hover) and (pointer: fine)');
+const halo=document.createElement('span');halo.className='halo';
+let carte_=null,bouton_=null;
+const lacherCarte=()=>{if(carte_){carte_.style.transform='';carte_=null}halo.remove()};
+const lacherBouton=()=>{if(bouton_){bouton_.style.translate='';bouton_=null}};
+document.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse'||!souris.matches||calme())return;
+ const b=e.target.closest('#m button.p:not(:disabled)');
+ if(b!==bouton_)lacherBouton();
+ if(b){
+  bouton_=b;const r=b.getBoundingClientRect();
+  b.style.translate=`${(e.clientX-r.left-r.width/2)/r.width*6}px ${(e.clientY-r.top-r.height/2)/r.height*6}px`;
+ }
+ let c=e.target.closest('.bento>.c,.stat,.course-card,.flash-stage');
+ if(c&&(c.classList.contains('reveal')||c.querySelector('textarea,input')||e.target.closest('select')))c=null;
+ if(c!==carte_)lacherCarte();
+ if(!c)return
 </body>
 </html>
