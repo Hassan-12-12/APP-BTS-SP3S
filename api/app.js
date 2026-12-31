@@ -1,6 +1,16 @@
 const E = process.env;
 const crypto = require('crypto');
 const hash = s => crypto.createHash('sha256').update(String(s || '')).digest('hex');
+function motDePasseValide(mdp) {
+  const s = String(mdp || '');
+  return (
+    s.length >= 8 &&
+    /[A-ZÀ-ÖØ-Þ]/.test(s) &&
+    /[a-zà-öø-ÿA-Za-z]/.test(s) &&
+    /\d/.test(s) &&
+    /[^A-Za-z0-9À-ÖØ-öø-ÿ]/.test(s)
+  );
+}
 
 async function base(chemin, method = 'GET', body, prefer) {
   const headers = { apikey: E.SUPABASE_KEY, 'content-type': 'application/json' };
@@ -59,8 +69,8 @@ module.exports = async (req, res) => {
   try {
     if (b.action === 'inscrire') {
       if (!E.APP_CODE || b.code !== E.APP_CODE) return res.status(401).json({ erreur: 'Code de la classe incorrect' });
-      if (pseudo.length < 2 || String(b.mdp || '').length < 4) return res.status(400).json({ erreur: 'Identifiant (2 car. min) et mot de passe (4 car. min) requis' });
-      const existe = await base(qui);
+if (pseudo.length < 2) return res.status(400).json({ erreur: 'Identifiant (2 car. min) requis' });
+if (!motDePasseValide(b.mdp)) return res.status(400).json({ erreur: 'Mot de passe : 8 caractères minimum, avec majuscule, lettre, chiffre et symbole.' });      const existe = await base(qui);
       if (existe && existe.length) return res.status(409).json({ erreur: 'Cet identifiant est déjà utilisé' });
       await base('suivi', 'POST', { prenom: pseudo, mdp: hash(b.mdp), data: { xp: 0, q: {}, min: {}, bloque: false } });
       return res.json({ ok: true });
@@ -71,8 +81,7 @@ module.exports = async (req, res) => {
       if (u?.data?.bloque) return res.status(403).json({ erreur: 'Compte suspendu, contacte l’administrateur' });
       const code = String(b.secours || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
       if (!u?.secours || u.secours !== hash(code)) return res.status(401).json({ erreur: 'Identifiant ou code de secours incorrect' });
-      if (String(b.nouveau || '').length < 4) return res.status(400).json({ erreur: '4 caractères minimum' });
-      const neuf = crypto.randomBytes(8).toString('hex');
+if (!motDePasseValide(b.nouveau)) return res.status(400).json({ erreur: 'Mot de passe : 8 caractères minimum, avec majuscule, lettre, chiffre et symbole.' });      const neuf = crypto.randomBytes(8).toString('hex');
       await base(qui, 'PATCH', { mdp: hash(b.nouveau), secours: hash(neuf) });
       return res.json({ secours: neuf });
     }
@@ -139,6 +148,13 @@ module.exports = async (req, res) => {
       const cible = String(b.cible || '').trim().toLowerCase();
       if (!cible || cible === adminUser) return res.status(400).json({ erreur: 'Suppression impossible sur ce compte' });
       await base('suivi?prenom=eq.' + encodeURIComponent(cible), 'DELETE');
+      return res.json({ ok: true });
+    }
+
+    if (b.action === 'supprimer_mon_compte') {
+      if (!pseudo) return res.status(400).json({ erreur: 'Identifiant manquant' });
+      if (admin) return res.status(400).json({ erreur: 'Le compte administrateur ne peut pas être supprimé depuis l’application.' });
+      await base('suivi?prenom=eq.' + encodeURIComponent(pseudo), 'DELETE');
       return res.json({ ok: true });
     }
 
