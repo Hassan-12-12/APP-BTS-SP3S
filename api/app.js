@@ -69,6 +69,16 @@ module.exports = async (req, res) => {
       return res.json({ ok: true });
     }
 
+    if (b.action === 'recuperer') {
+      const u = (await base(qui))?.[0];
+      const code = String(b.secours || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+      if (!u?.secours || u.secours !== hash(code)) return res.status(401).json({ erreur: 'Identifiant ou code de secours incorrect' });
+      if (String(b.nouveau || '').length < 4) return res.status(400).json({ erreur: '4 caractères minimum' });
+      const neuf = crypto.randomBytes(8).toString('hex');
+      await base(qui, 'PATCH', { mdp: hash(b.nouveau), secours: hash(neuf) });
+      return res.json({ secours: neuf });
+    }
+    
     const admin = Boolean(E.ADMIN_CODE && b.mdp === E.ADMIN_CODE);
     const user = (await base(qui))?.[0];
     if (!pseudo || (!admin && (!user || user.mdp !== hash(b.mdp)))) return res.status(401).json({ erreur: 'Identifiant ou mot de passe incorrect' });
