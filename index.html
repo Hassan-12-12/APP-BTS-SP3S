@@ -1563,5 +1563,61 @@ enhanceView=()=>{
 if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth();
 })();
 </script>
+ <script>
+(()=>{
+const CLE_HIST='bts_sp3s_chat_ia_v1';
+const lireHist=()=>{
+ try{
+  if(window.S&&Array.isArray(S.chatIA))return S.chatIA;
+  return JSON.parse(localStorage.getItem(CLE_HIST)||'[]');
+ }catch{return[];}
+};
+const ecrireHist=liste=>{
+ const propre=liste.slice(-40);
+ try{localStorage.setItem(CLE_HIST,JSON.stringify(propre));}catch{}
+ if(window.S){S.chatIA=propre;if(typeof sauver==='function')sauver();}
+};
+
+window.ajouterHistoriqueIA=(role,texte)=>{
+ if(!texte)return;
+ const liste=lireHist();
+ liste.push({role,texte:String(texte),date:new Date().toISOString()});
+ ecrireHist(liste);
+ rendreHistoriqueIA();
+};
+
+window.effacerHistoriqueIA=()=>{
+ if(!confirm('Effacer tout l’historique de discussion avec l’IA ?'))return;
+ ecrireHist([]);
+ rendreHistoriqueIA();
+};
+
+window.rendreHistoriqueIA=()=>{
+ const zone=document.getElementById('historiqueIA');
+ if(!zone)return;
+ const liste=lireHist();
+ if(!liste.length){
+  zone.innerHTML='<p class="small">Aucune discussion enregistrée pour le moment.</p>';
+  return;
+ }
+ zone.innerHTML=liste.map(m=>
+  `<div class="msg-ia"><strong>${m.role==='user'?'Toi':'IA'} :</strong> ${typeof H==='function'?H(m.texte):m.texte}</div>`
+ ).join('');
+};
+
+const observer=new MutationObserver(()=>{
+ const cible=document.querySelector('[data-ia-zone], #iaBox, #chatIA, .ia-panel');
+ const conteneur=cible||document.getElementById('m');
+ if(!conteneur||document.getElementById('blocHistoriqueIA'))return;
+ const bloc=document.createElement('div');
+ bloc.id='blocHistoriqueIA';
+ bloc.style.marginTop='12px';
+ bloc.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong>Historique IA</strong><button type="button" class="quiet" onclick="effacerHistoriqueIA()">Vider</button></div><div id="historiqueIA" style="max-height:220px;overflow:auto;margin-top:6px;"></div>';
+ conteneur.appendChild(bloc);
+ rendreHistoriqueIA();
+});
+observer.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
