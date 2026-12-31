@@ -802,5 +802,106 @@ enhanceView=()=>{
 if($('m').querySelector('.ring'))accueil();
 })();
 </script>
+<!-- AJOUTS 3 : à coller sous les deux premiers blocs, juste avant </body> -->
+<script>
+(()=>{
+/* ---------- Modifier une fiche validée ---------- */
+let br=null;
+const lignes=a=>[].concat(a||[]).join('\n');
+const tableau=t=>t.split('\n').map(x=>x.trim()).filter(Boolean);
+const champ=(id,titre,val,n=4)=>`<label for="${id}"><strong>${titre}</strong></label><textarea id="${id}" rows="${n}" style="min-height:70px">${H(val||'')}</textarea>`;
+function dessiner(){
+ const f=br.fiche;
+ show(`<div class="article"><button class="q" onclick="annulerEdition()">← Retour sans enregistrer</button><h1>Modifier la fiche</h1>
+ <label for="eTitre"><strong>Titre</strong></label><input id="eTitre" value="${H(br.titre)}">
+ <label for="eBloc"><strong>Bloc ou matière</strong></label><select id="eBloc">${Object.entries(SB).map(([k,v])=>`<option value="${k}" ${k===br.bloc?'selected':''}>${k} ${H(v)}</option>`).join('')}</select>
+ ${champ('eIntro','Introduction',f.introduction)}
+ ${(f.chapitres||[]).map((x,i)=>`<div class="c"><label><strong>Chapitre ${i+1}</strong></label><input id="eT${i}" value="${H(x.titre)}">${champ('eC'+i,'Contenu',x.contenu,6)}${champ('eP'+i,'Points clés (un par ligne)',lignes(x.points_cles))}<button onclick="oterChapitre(${i})">Supprimer ce chapitre</button></div>`).join('')}
+ ${champ('eResume','Synthèse (un point par ligne)',lignes(f.resume))}
+ ${champ('eRetenir','À retenir (un point par ligne)',lignes(f.retenir))}
+ ${champ('ePieges','Pièges (un par ligne)',lignes(f.pieges))}
+ ${champ('eExemple','Exemple SP3S',f.exemple_sp3s)}
+ ${champ('eNotions','Notions (une par ligne : terme :: définition)',(f.notions||[]).map(n=>n.terme+' :: '+n.definition).join('\n'),8)}
+ <label for="eCarte">Carte mentale</label><select id="eCarte"><option value="oui">Affichée</option><option value="non" ${f.sans_carte?'selected':''}>Masquée</option></select>
+ <div class="c">${champ('eIA','Demander une modification à l’IA','')}<button type="button" class="mic" onclick="dicter('eIA',this)">🎤 Dicter</button><button onclick="modifierFiche(this)">Modifier avec l’IA</button></div>
+ <button class="p q" onclick="enregistrerFiche(this)">Enregistrer les modifications</button></div>`);
+}
+function lire(){
+ const f=br.fiche;br.titre=$('eTitre').value.trim();br.bloc=$('eBloc').value;
+ f.introduction=$('eIntro').value;
+ f.chapitres=(f.chapitres||[]).map((x,i)=>({...x,titre:$('eT'+i).value,contenu:$('eC'+i).value,points_cles:tableau($('eP'+i).value)}));
+ f.resume=tableau($('eResume').value);f.retenir=tableau($('eRetenir').value);f.pieges=tableau($('ePieges').value);
+ f.exemple_sp3s=$('eExemple').value;
+ f.notions=tableau($('eNotions').value).map(l=>{const [t,...d]=l.split('::');return{terme:t.trim(),definition:d.join('::').trim()}});
+ f.sans_carte=$('eCarte').value==='non';
+}
+window.editerFiche=i=>{
+ const c=C[i],{prive,auteur,a_texte,fichier_nom,texte_source,...fiche}=c.fiche;
+ br={i,id:c.id,titre:c.titre,bloc:c.sous_bloc,prive,fichier_nom,a_texte,fiche:JSON.parse(JSON.stringify(fiche))};
+ dessiner();
+};
+window.annulerEdition=()=>{if(confirm('Abandonner les changements ?'))fiche(br.i)};
+window.oterChapitre=i=>{lire();br.fiche.chapitres.splice(i,1);dessiner()};
+window.modifierFiche=async b=>{
+ const demande=$('eIA').value.trim();if(!demande)return alert('Écris ou dicte ce que tu veux changer.');
+ lire();b.disabled=true;b.textContent='Modification en cours…';
+ try{
+  const r=await api('modifier_ia',{demande,fiche:br.fiche});
+  br.fiche={...r.fiche,sans_carte:br.fiche.sans_carte};dessiner();
+ }catch(e){alert(e.message);b.disabled=false;b.textContent='Modifier avec l’IA'}
+};
+window.enregistrerFiche=async b=>{
+ lire();if(!br.titre)return alert('Ajoute un titre.');
+ b.disabled=true;b.textContent='Enregistrement…';
+ try{
+  const id=br.id,ancienne=C.find(c=>c.id===id).fiche;
+  await api('modifier_cours',{id,titre:br.titre,sous_bloc:br.bloc,fiche:br.fiche});
+  await charger();
+  /* effacer l'avancement des QCM ou notions qui ont changé */
+  const neuve=C.find(c=>c.id===id);
+  [['qcm',S.q,'q:'],['notions',S.f,'f:']].forEach(([cle,suivi,p])=>{
+   if(JSON.stringify(ancienne[cle])===JSON.stringify(neuve.fiche[cle]))return;
+   (ancienne[cle]||[]).forEach((x,n)=>{delete suivi[id+'-'+n];delete S.rev[p+id+'-'+n]});
+  });
+  sync();
+  fiche(C.findIndex(c=>c.id===id));
+ }catch(e){alert(e.message);b.disabled=false;b.textContent='Enregistrer les modifications'}
+};
+const fiche2=fiche;
+fiche=i=>{
+ fiche2(i);
+ if(admin||C[i].fiche.auteur===moi.prenom)$('m').querySelector('article h1').insertAdjacentHTML('afterend',`<button class="p" onclick="editerFiche(${i})">Modifier la fiche</button>`);
+};
+
+/* ---------- Suppression multiple ---------- */
+let selection=false;
+const biblio2=afficherBibliotheque;
+const coches=()=>[...document.querySelectorAll('#listeBibli .course-card')].filter(c=>c.style.display!=='none').map(c=>c.querySelector('.choisir')).filter(Boolean);
+afficherBibliotheque=(q='')=>{
+ biblio2(q);
+ const l=$('listeBibli');if(!l)return;
+ $('barreSel')?.remove();
+ l.insertAdjacentHTML('beforebegin',`<div id="barreSel" class="actions">${selection?'<button onclick="toutCocher()">Tout sélectionner</button><button class="ko" onclick="supprimerSelection(this)">Supprimer la sélection</button><button onclick="modeSelection()">Annuler</button>':'<button onclick="modeSelection()">Sélectionner plusieurs fiches</button>'}</div>`);
+ if(!selection)return;
+ l.querySelectorAll('.course-card').forEach(c=>{
+  const s=c.querySelector('[onclick^="suppr"]');if(!s)return;
+  const [,action,id]=s.getAttribute('onclick').match(/(\w+)\((\d+)\)/);
+  c.insertAdjacentHTML('afterbegin',`<label><input type="checkbox" class="choisir" style="width:22px;height:22px" data-id="${id}" data-action="${action==='suppr'?'supprimer':'supprimer_document'}"> Choisir</label>`);
+ });
+};
+window.modeSelection=()=>{selection=!selection;afficherBibliotheque($('rechercheBibli').value)};
+window.toutCocher=()=>coches().forEach(x=>x.checked=true);
+window.supprimerSelection=async b=>{
+ const a=coches().filter(x=>x.checked).map(x=>({...x.dataset}));
+ if(!a.length)return alert('Coche au moins un élément.');
+ if(!confirm(`Supprimer définitivement ${a.length} élément(s) ?`))return;
+ b.disabled=true;b.textContent='Suppression…';let echecs=0;
+ for(const x of a){try{await api(x.action,{id:Number(x.id)})}catch(e){echecs++}}
+ selection=false;
+ try{await charger();cours()}catch(e){alert(e.message)}
+ if(echecs)alert(echecs+' élément(s) n’ont pas pu être supprimés.');
+};
+})();
+</script>
 </body>
 </html>
