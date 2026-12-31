@@ -36,9 +36,20 @@ const visible = (c, pseudo) => !c.fiche?.prive || c.fiche.auteur === pseudo;
 // Texte des cours visibles, en partageant la place entre eux
 async function memoire(pseudo, filtre, max = 45000) {
   const lignes = (await base(`cours?select=titre,fiche${filtre}&order=cree.desc&limit=1000`)).filter(c => visible(c, pseudo));
-  const part = Math.max(800, Math.floor(max / Math.max(1, lignes.length)));
-  return lignes.map(c => `### ${c.titre}\n${(c.fiche.texte_source || JSON.stringify(c.fiche)).slice(0, part)}`).join('\n\n').slice(0, max);
+  const refs = (await base('bibliotheque_documents?select=titre,type_document,sous_bloc,texte_source,prive,auteur&order=cree.desc&limit=100'))
+    .filter(d => !d.prive || d.auteur === pseudo)
+    ;
+  const elements = [
+    ...lignes.map(c => ({ titre: c.titre, type: 'cours', texte: c.fiche.texte_source || JSON.stringify(c.fiche) })),
+    ...refs.map(d => ({ titre: d.titre, type: d.type_document, texte: d.texte_source }))
+  ];
+  const part = Math.max(800, Math.floor(max / Math.max(1, elements.length)));
+  return elements.map(c => `### ${c.type} · ${c.titre}\n${c.texte.slice(0, part)}`).join('\n\n').slice(0, max);
 }
+
+const TYPES_DOCUMENTS = ['referentiel', 'exercice', 'corrige', 'complement'];
+const BLOCS_SP3S = ['1.1','1.2','1.3','1.4','1.5','2.1','2.2','3.1','3.2','3.3','4.1','4.2','4.3','CG','AN'];
+const libVisible = (d, pseudo) => !d.prive || d.auteur === pseudo;
 
 const FORMAT_CAS = `JSON :
 {"titre":"","contexte":"structure et situation en 5 à 6 lignes","annexes":[{"titre":"","texte":"","graphique":{"labels":[""],"valeurs":[0]}}],"consigne":""}
@@ -68,12 +79,92 @@ module.exports = async (req, res) => {
       for (const c of cours) {
         if (c.fiche?.texte_source) { c.fiche.a_texte = true; delete c.fiche.texte_source; }
       }
-      out = { cours, suivi: user?.data, admin };
+      const bibliotheque = (await base('bibliotheque_documents?select=id,titre,type_document,sous_bloc,fichier_nom,consigne,prive,auteur,cree,lot_id&order=cree.desc&limit=1000'))
+        .filter(d => libVisible(d, pseudo));
+      const imports = await base('import_batches?select=*&auteur=eq.' + encodeURIComponent(pseudo) + '&order=cree.desc&limit=30');
+      out = { cours, bibliotheque, imports, suivi: user?.data, admin };
 
     } else if (b.action === 'texte') {
       const c = (await base('cours?select=fiche&id=eq.' + Number(b.id)))[0];
       if (!c || !visible(c, pseudo)) return res.status(403).json({ erreur: 'Cours non accessible' });
       out = { texte: c.fiche.texte_source || '' };
+
+    } else if (b.action === 'creer_lot') {
+      const lot = await base('import_batches', 'POST', { auteur: pseudo, total_documents: Math.max(0, Math.min(1000, Number(b.total_documents) || 0)) }, 'return=representation');
+      out = { lot_id: lot?.[0]?.id };
+      if (!out.lot_id) throw new Error('Impossible de créer l’historique de cet import');
+
+    } else if (b.action === 'terminer_lot') {
+      const id = Number(b.lot_id);
+      const lot = (await base('import_batches?select=id&id=eq.' + id + '&auteur=eq.' + encodeURIComponent(pseudo)))[0];
+      if (!lot) return res.status(403).json({ erreur: 'Lot d’importation non accessible' });
+      const compte = k => Math.max(0, Math.min(1000, Number(b[k]) || 0));
+      await base('import_batches?id=eq.' + id, 'PATCH', {
+        total_cours: compte('total_cours'), total_referentiels: compte('total_referentiels'),
+        total_exercices: compte('total_exercices'), total_corriges: compte('total_corriges'),
+        total_complements: compte('total_complements'), nb_erreurs: compte('nb_erreurs'),
+        statut: String(b.statut || 'termine')
+      });
+
+    } else if (b.action === 'texte_document') {
+      const d = (await base('bibliotheque_documents?select=*&id=eq.' + Number(b.id)))[0];
+      if (!d || !libVisible(d, pseudo)) return res.status(403).json({ erreur: 'Document non accessible' });
+      out = { texte: d.texte_source || '' };
+
+    } else if (b.action === 'supprimer_document') {
+      const d = (await base('bibliotheque_documents?select=id,prive,auteur&id=eq.' + Number(b.id)))[0];
+      if (!d || (d.auteur !== pseudo && !admin)) return res.status(403).json({ erreur: 'Suppression réservée au propriétaire' });
+      await base('bibliotheque_documents?id=eq.' + Number(b.id), 'DELETE');
+
+    } else if (b.action === 'previsualiser_import') {
+      const type = String(b.type_document || 'cours');
+      if (!['cours', ...TYPES_DOCUMENTS].includes(type)) throw new Error('Type de document inconnu');
+      const texteSource = String(b.texte || '').trim().slice(0, 60000);
+      if (texteSource.length < 100) throw new Error('Le document ne contient pas assez de texte exploitable');
+      const demande = String(b.consigne || '').slice(0, 2000);
+      const bloc = String(b.sous_bloc || '').slice(0, 20);
+      const refs = type === 'cours' ? await memoire(pseudo, '', 12000) : '';
+      if (type === 'cours') {
+        const anglais = bloc === 'AN'
+          ? 'Ce cours est en anglais : écris les explications en français, mets dans notions le vocabulaire anglais avec traduction et sens français.'
+          : '';
+        const gen = await ia(`Tu es un professeur expert en BTS SP3S. Analyse ce document et produis une fiche de révision fondée sur son contenu, sans inventer. Déduis un titre précis du contenu, pas du nom de fichier. Si le référentiel fourni éclaire le cours, utilise-le pour structurer et vérifier les notions, sans lui faire dire ce qui n'y figure pas.
+JSON : {"titre":"","sous_bloc":"1.1","introduction":"","chapitres":[{"titre":"","contenu":"4 à 6 phrases","points_cles":[""]}],"retenir":[""],"pieges":[""],"exemple_sp3s":"","notions":[{"terme":"","definition":""}],"qcm":[{"question":"","choix":["","","",""],"bonne":0,"explication":""}]}
+3 à 5 chapitres, au moins 8 notions, 10 QCM. bonne est un index de 0 à 3. Choisis aussi le code de compétence le plus pertinent parmi : 1.1, 1.2, 1.3, 1.4, 1.5, 2.1, 2.2, 3.1, 3.2, 3.3, 4.1, 4.2, 4.3, CG, AN. Si le document est un référentiel ou un document transverse, déduis la compétence principale à partir de son contenu.
+${anglais}
+Consigne individuelle : ${demande || 'Aucune consigne particulière.'}
+RÉFÉRENTIELS ET DOCUMENTS DE RÉFÉRENCE DISPONIBLES :
+${refs || 'Aucun référentiel importé.'}
+DOCUMENT À TRANSFORMER :
+${texteSource}`);
+        const blocIA = BLOCS_SP3S.includes(String(gen.sous_bloc || '').trim()) ? String(gen.sous_bloc).trim() : '';
+        out = { type_document: type, titre: String(gen.titre || b.titre || 'Fiche sans titre'), sous_bloc: bloc || blocIA || '1.1', fiche: gen };
+      } else {
+        const meta = await ia(`Tu es documentaliste pour un BTS SP3S. À partir du document fourni, propose un titre court, fidèle à son contenu, et un résumé descriptif de deux phrases maximum. Ne transforme pas le document en fiche de révision et n'ajoute aucune information absente. Réponds en JSON : {"titre":"","resume":"","sous_bloc":"1.1"}. Choisis le code de compétence le plus pertinent parmi 1.1, 1.2, 1.3, 1.4, 1.5, 2.1, 2.2, 3.1, 3.2, 3.3, 4.1, 4.2, 4.3, CG, AN. Type : ${type}. Consigne : ${demande}. Document :
+${texteSource.slice(0, 30000)}`);
+        const blocIA = BLOCS_SP3S.includes(String(meta.sous_bloc || '').trim()) ? String(meta.sous_bloc).trim() : '';
+        out = { type_document: type, titre: String(meta.titre || b.titre || 'Document sans titre'), resume: String(meta.resume || ''), sous_bloc: bloc || blocIA || '1.1' };
+      }
+
+    } else if (b.action === 'valider_import') {
+      const type = String(b.type_document || '');
+      const titre = String(b.titre || '').trim().slice(0, 180);
+      const texteSource = String(b.texte || '').trim().slice(0, 60000);
+      const demande = String(b.consigne || '').slice(0, 2000);
+      const bloc = String(b.sous_bloc || '').slice(0, 20);
+      if (!titre || texteSource.length < 100) throw new Error('Titre ou contenu du document manquant');
+      const lotId = Number(b.lot_id) || null;
+      if (lotId) {
+        const lot = (await base('import_batches?select=id&id=eq.' + lotId + '&auteur=eq.' + encodeURIComponent(pseudo)))[0];
+        if (!lot) throw new Error('Lot d’importation non accessible');
+      }
+      if (type === 'cours') {
+        if (!b.fiche || typeof b.fiche !== 'object') throw new Error('La prévisualisation de la fiche est manquante');
+        const fiche = { ...b.fiche, fichier_nom: String(b.fichier_nom || titre), texte_source: texteSource, consigne: demande, prive: Boolean(b.prive), auteur: pseudo, statut_revision: 'a_decouvrir', lot_id: Number(b.lot_id) || null };
+        await base('cours', 'POST', { sous_bloc: bloc, titre, fiche });
+      } else if (TYPES_DOCUMENTS.includes(type)) {
+        await base('bibliotheque_documents', 'POST', { titre, type_document: type, sous_bloc: bloc || null, fichier_nom: String(b.fichier_nom || titre), texte_source: texteSource, consigne: demande, prive: Boolean(b.prive), auteur: pseudo, lot_id: Number(b.lot_id) || null });
+      } else throw new Error('Type de document inconnu');
 
     } else if (b.action === 'suivi') {
       await base('suivi', 'POST', { prenom: pseudo, mdp: user ? user.mdp : hash(b.mdp), data: b.data }, 'resolution=merge-duplicates');
@@ -130,7 +221,7 @@ TRAVAIL : ${String(b.reponse).slice(0, 15000)}`, 'gemini-3.5-flash');
 
     } else if (b.action === 'chat') {
       const source = await memoire(pseudo, '', 30000);
-      out = await ia(`Tu aides un étudiant de BTS SP3S. Réponds en français, clairement. Appuie-toi d'abord sur ses cours. S'ils ne suffisent pas, utilise tes connaissances et dis-le. Tu n'as pas accès à internet : pour une date, un chiffre ou une loi récente, conseille de vérifier.
+      out = await ia(`Tu aides un étudiant de BTS SP3S. Réponds en français, clairement. Appuie-toi d'abord sur ses cours et référentiels importés. Cite le titre du document utilisé. Si les documents ne suffisent pas, utilise tes connaissances générales et signale-le. Tu n'as pas accès à internet : pour une date, un chiffre ou une loi récente, conseille de vérifier.
 JSON : {"reponse":"","source":"cours | connaissances générales | les deux"}
 COURS :
 ${source}
