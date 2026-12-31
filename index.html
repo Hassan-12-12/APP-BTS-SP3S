@@ -934,5 +934,18 @@ window.visibilite=async(id,doc,prive,b)=>{
 };
 })();
 </script>
+<script>
+(()=>{
+/* ---------- Nombre de fiches et de documents par matière ---------- */
+const cours4=cours;
+cours=()=>{
+ cours4();const liste=$('listeBibli');if(!liste)return;
+ const ligne=(nom,f,d)=>`<div class="topline" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${nom}</span><small style="white-space:nowrap">${f} fiche(s), ${d} doc(s)</small></div>`;
+ const lignes=Object.entries(SB).map(([k,v])=>ligne((k.includes('.')?k+' ':'')+H(v),C.filter(c=>c.sous_bloc===k).length,D.filter(x=>x.sous_bloc===k).length));
+ const sans=D.filter(x=>!SB[x.sous_bloc]).length;if(sans)lignes.push(ligne('Sans matière',0,sans));
+ ($('barreSel')||$('btnMasque')||liste).insertAdjacentHTML('beforebegin',`<details class="c" open><summary>Par matière : ${C.length} fiche(s), ${D.length} document(s)</summary>${lignes.join('')}</details>`);
+};
+})();
+</script>
 </body>
 </html>
