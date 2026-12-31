@@ -210,6 +210,35 @@ ${texteSource.slice(0, 30000)}`);
     } else if (b.action === 'suivi') {
       await base('suivi', 'POST', { prenom: pseudo, mdp: user ? user.mdp : hash(b.mdp), data: b.data }, 'resolution=merge-duplicates');
 
+} else if (b.action === 'guide') {
+      out = await ia(`Tu es un tuteur de BTS SP3S. Guide l'étudiant dans cet exercice UNE étape à la fois. Au début, annonce brièvement les étapes puis pose la première question. Ensuite, dis ce qui est juste ou faux dans sa réponse, corrige avec bienveillance, puis passe à la suite. Ne donne la solution d'une étape que s'il la demande. N'invente aucune donnée absente de l'énoncé. JSON : {"reponse":""}
+MATIÈRE : ${String(b.matiere).slice(0, 40)}
+PRÉCISIONS : ${String(b.info || '').slice(0, 1000)}
+ÉNONCÉ : ${String(b.enonce).slice(0, 15000)}
+ÉCHANGES : ${JSON.stringify((b.historique || []).slice(-12)).slice(0, 12000)}
+MESSAGE : ${String(b.message || "Commençons l'exercice.").slice(0, 4000)}`);
+
+    } else if (b.action === 'mise_web') {
+      const cours = await memoire(pseudo, '&sous_bloc=eq.1.4', 20000);
+      const demande = `Crée une nouvelle mise en situation BTS SP3S, compétence 1.4 (relation client et fidélisation), inspirée de tendances réelles et récentes du secteur sanitaire et social en France. Entreprise fictive, 4 annexes chiffrées cohérentes dont 2 avec graphique. Indique que les chiffres de l'entreprise sont fictifs. Réponds uniquement en ${FORMAT_CAS}
+COURS :
+${cours}`;
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${E.GEMINI_API_KEY}`, {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: demande }] }], tools: [{ google_search: {} }] })
+        });
+        const d = await r.json();
+        const c = d.candidates?.[0];
+        const t = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+        out = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+        const sources = (c.groundingMetadata?.groundingChunks || []).map(x => x.web && `${x.web.title} : ${x.web.uri}`).filter(Boolean).slice(0, 5);
+        out.annexes = [...(out.annexes || []), { titre: sources.length ? 'Sources consultées' : 'Créé sans source internet', texte: sources.join('\n') }];
+      } catch (e) {
+        out = await ia(demande);
+        out.annexes = [...(out.annexes || []), { titre: 'Recherche internet indisponible', texte: 'Ce cas a été créé sans recherche.' }];
+      }
+      
     } else if (b.action === 'supprimer') {
       const c = (await base('cours?select=fiche&id=eq.' + Number(b.id)))[0];
       const sien = c?.fiche?.prive && c.fiche.auteur === pseudo;
