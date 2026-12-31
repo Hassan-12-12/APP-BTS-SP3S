@@ -1401,7 +1401,15 @@ document.addEventListener('pointermove',e=>{
  let c=e.target.closest('.bento>.c,.stat,.course-card,.flash-stage');
  if(c&&(c.classList.contains('reveal')||c.querySelector('textarea,input')||e.target.closest('select')))c=null;
  if(c!==carte_)lacherCarte();
- if(!c)return
+ if(!c)return;
+ if(!carte_){carte_=c;c.classList.add('penche');c.appendChild(halo)}
+ const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ halo.style.setProperty('--x',x+'px');halo.style.setProperty('--y',y+'px');
+ c.style.transform=`perspective(900px) rotateX(${(.5-y/r.height)*4}deg) rotateY(${(x/r.width-.5)*4}deg)`;
+},{passive:true});
+document.documentElement.addEventListener('pointerleave',()=>{lacherCarte();lacherBouton()});
+})();
+</script>
 
 <script>
 (()=>{
