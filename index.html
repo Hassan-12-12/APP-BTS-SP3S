@@ -1402,5 +1402,40 @@ document.addEventListener('pointermove',e=>{
  if(c&&(c.classList.contains('reveal')||c.querySelector('textarea,input')||e.target.closest('select')))c=null;
  if(c!==carte_)lacherCarte();
  if(!c)return
+
+<script>
+(()=>{
+/* ---------- Mot de passe ---------- */
+window.compte=()=>{
+ show(`<div class="article"><button class="q" onclick="accueil()">← Retour</button><h1>Mot de passe</h1><div class="c">
+ ${admin?'<label for="cible">Identifiant à réinitialiser</label><input id="cible" autocapitalize="none" autocomplete="off">':''}
+ <label for="n1">${admin?'Mot de passe provisoire':'Nouveau mot de passe'}</label><input id="n1" type="password" autocomplete="new-password">
+ <label for="n2">Confirme-le</label><input id="n2" type="password" autocomplete="new-password">
+ <button class="p q" onclick="validerMdp(this)">Enregistrer</button></div></div>`);
+};
+window.validerMdp=async b=>{
+ const nouveau=$('n1').value,cible=$('cible')?.value.trim();
+ if(nouveau.length<4)return alert('4 caractères minimum.');
+ if(nouveau!==$('n2').value)return alert('Les deux saisies sont différentes.');
+ if(admin&&!cible)return alert('Indique l’identifiant.');
+ b.disabled=true;
+ try{
+  await file;
+  await api(admin?'reinit_mdp':'changer_mdp',{nouveau,cible});
+  if(!admin){moi.mdp=nouveau;localStorage.setItem('moi',JSON.stringify(moi))}
+  alert('Mot de passe enregistré.');accueil();
+ }catch(e){alert(e.message);b.disabled=false}
+};
+const vue13=enhanceView;
+enhanceView=()=>{
+ const sortie=$('m').querySelector('[onclick="sortir()"]');
+ if(sortie)sortie.insertAdjacentHTML('beforebegin','<button type="button" class="q" onclick="compte()">Mot de passe</button>');
+ if($('identifiant'))$('loginMsg').insertAdjacentHTML('beforebegin','<p class="small">Mot de passe oublié ? Demande un mot de passe provisoire à l’administrateur.</p>');
+ vue13();
+};
+if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth();
+})();
+</script>
+  
 </body>
 </html>
