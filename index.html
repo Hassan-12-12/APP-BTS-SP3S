@@ -1571,6 +1571,8 @@ if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth
 (()=>{
 const CLE_HIST='bts_sp3s_chat_ia_v1';
 const CLE_REPLIE='bts_sp3s_chat_ia_replie_v1';
+const CLE_CONV_REPLIE='bts_sp3s_chat_ia_convs_v1';
+
 const lireHist=()=>{
  try{
   if(window.S&&Array.isArray(S.chatIA))return S.chatIA;
@@ -1578,13 +1580,38 @@ const lireHist=()=>{
  }catch{return[];}
 };
 const ecrireHist=liste=>{
- const propre=liste.slice(-40);
+ const propre=liste.slice(-80);
  try{localStorage.setItem(CLE_HIST,JSON.stringify(propre));}catch{}
  if(window.S){S.chatIA=propre;if(typeof sauver==='function')sauver();}
+};
+const lireConvsReplie=()=>{
+ try{return JSON.parse(localStorage.getItem(CLE_CONV_REPLIE)||'{}');}catch{return{};}
+};
+const ecrireConvsReplie=obj=>{
+ try{localStorage.setItem(CLE_CONV_REPLIE,JSON.stringify(obj));}catch{}
 };
 const estReplie=()=>{
  try{return localStorage.getItem(CLE_REPLIE)==='1';}catch{return false;}
 };
+
+const construireDiscussions=liste=>{
+ const convs=[];
+ let courante=null;
+ liste.forEach((m,idx)=>{
+  const role=m.role==='user'?'user':'assistant';
+  const texte=String(m.texte||'');
+  const date=m.date||new Date().toISOString();
+  if(role==='user'||!courante){
+   const titreBrut=texte.replace(/\s+/g,' ').trim()||'Discussion '+(convs.length+1);
+   const titre=titreBrut.length>56?titreBrut.slice(0,56)+'…':titreBrut;
+   courante={id:m.convId||('conv_'+idx+'_'+date.slice(0,10)),titre,date,messages:[]};
+   convs.push(courante);
+  }
+  courante.messages.push({role,texte,date});
+ });
+ return convs;
+};
+
 const appliquerEtatHistorique=()=>{
  const zone=document.getElementById('historiqueIA');
  const btn=document.getElementById('btnToggleHistoriqueIA');
@@ -1601,6 +1628,13 @@ window.basculerHistoriqueIA=()=>{
  appliquerEtatHistorique();
 };
 
+window.basculerDiscussionIA=id=>{
+ const etats=lireConvsReplie();
+ etats[id]=!etats[id];
+ ecrireConvsReplie(etats);
+ rendreHistoriqueIA();
+};
+
 window.ajouterHistoriqueIA=(role,texte)=>{
  if(!texte)return;
  const liste=lireHist();
@@ -1612,6 +1646,7 @@ window.ajouterHistoriqueIA=(role,texte)=>{
 window.effacerHistoriqueIA=()=>{
  if(!confirm('Effacer tout l’historique de discussion avec l’IA ?'))return;
  ecrireHist([]);
+ ecrireConvsReplie({});
  rendreHistoriqueIA();
 };
 
@@ -1624,9 +1659,26 @@ window.rendreHistoriqueIA=()=>{
   appliquerEtatHistorique();
   return;
  }
- zone.innerHTML=liste.map(m=>
-  `<div class="msg-ia"><strong>${m.role==='user'?'Toi':'IA'} :</strong> ${typeof H==='function'?H(m.texte):m.texte}</div>`
- ).join('');
+ const convs=construireDiscussions(liste);
+ const etats=lireConvsReplie();
+ const esc=s=>typeof H==='function'?H(s):String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ zone.innerHTML=convs.map((c,i)=>{
+  const repliee=!!etats[c.id];
+  const heure=new Date(c.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  const corps=c.messages.map(m=>
+   `<div class="msg-ia" style="margin:6px 0;"><strong>${m.role==='user'?'Toi':'IA'} :</strong> <span style="white-space:pre-wrap;">${esc(m.texte)}</span></div>`
+  ).join('');
+  return `<div class="c" style="margin:8px 0;padding:12px;">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+    <strong>#${i+1} · ${esc(c.titre)}</strong>
+    <div style="display:flex;align-items:center;gap:6px;">
+     <small>${esc(heure)}</small>
+     <button type="button" class="quiet" onclick="basculerDiscussionIA('${esc(c.id)}')" aria-expanded="${String(!repliee)}">${repliee?'Dérouler':'Masquer'}</button>
+    </div>
+   </div>
+   <div ${repliee?'hidden':''} style="margin-top:8px;">${corps}</div>
+  </div>`;
+ }).join('');
  appliquerEtatHistorique();
 };
 
@@ -1637,7 +1689,7 @@ const observer=new MutationObserver(()=>{
  const bloc=document.createElement('div');
  bloc.id='blocHistoriqueIA';
  bloc.style.marginTop='12px';
- bloc.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>Historique IA</strong><div style="display:flex;gap:6px;"><button type="button" id="btnToggleHistoriqueIA" class="quiet" onclick="basculerHistoriqueIA()" aria-expanded="true">Masquer</button><button type="button" class="quiet" onclick="effacerHistoriqueIA()">Vider</button></div></div><div id="historiqueIA" style="max-height:220px;overflow:auto;margin-top:6px;"></div>';
+ bloc.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>Historique IA</strong><div style="display:flex;gap:6px;"><button type="button" id="btnToggleHistoriqueIA" class="quiet" onclick="basculerHistoriqueIA()" aria-expanded="true">Masquer</button><button type="button" class="quiet" onclick="effacerHistoriqueIA()">Vider</button></div></div><div id="historiqueIA" style="max-height:360px;overflow:auto;margin-top:6px;"></div>';
  conteneur.appendChild(bloc);
  rendreHistoriqueIA();
 });
