@@ -195,13 +195,30 @@ window.addEventListener('error',e=>{
  if(!box.isConnected)document.body.appendChild(box);
  box.textContent=`ERR: ${e.message} (${e.lineno}:${e.colno})`;
 });
-window.addEventListener('unhandledrejection',e=>{
- const box=document.getElementById('errDebug')||Object.assign(document.createElement('pre'),{
-  id:'errDebug',
-  style:'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#2a0d14;color:#ffd6de;padding:10px;border-radius:10px;font-size:12px;white-space:pre-wrap;margin:0'
- });
- if(!box.isConnected)document.body.appendChild(box);
- box.textContent=`PROMISE: ${e.reason?.message||e.reason}`;
+window.addEventListener('error', e => {
+  const msg = String(e?.message || '');
+  const isCrossOriginOpaque = (!e?.filename && !e?.lineno && !e?.colno) || msg === 'Script error.';
+  if (isCrossOriginOpaque) {
+    console.warn('Erreur cross-origin masquée ignorée:', e);
+    return;
+  }
+  const box = document.getElementById('errDebug') || Object.assign(document.createElement('pre'), {
+    id: 'errDebug',
+    style: 'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#2a0d14;color:#ffd6de;padding:10px;border-radius:10px;font-size:12px;white-space:pre-wrap;margin:0'
+  });
+  if (!box.isConnected) document.body.appendChild(box);
+  box.textContent = `ERR: ${msg} (${e.lineno || 0}:${e.colno || 0})`;
+});
+
+window.addEventListener('unhandledrejection', e => {
+  const raison = e?.reason?.message || e?.reason || 'Promise rejetée';
+  console.warn('Promise rejetée:', raison);
+  const box = document.getElementById('errDebug') || Object.assign(document.createElement('pre'), {
+    id: 'errDebug',
+    style: 'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#2a0d14;color:#ffd6de;padding:10px;border-radius:10px;font-size:12px;white-space:pre-wrap;margin:0'
+  });
+  if (!box.isConnected) document.body.appendChild(box);
+  box.textContent = `PROMISE: ${raison}`;
 });
 const SB={'1.1':'Accueil et accompagnement','1.2':'Logistique administrative','1.3':'Coordination des équipes','1.4':'Relation client','1.5':'Veille documentaire','2.1':'Démarche de projet','2.2':'Démarche qualité','3.1':'Besoins des populations','3.2':'Politiques publiques','3.3':'Réponses adaptées','4.1':'Logistique financière','4.2':'Recrutement','4.3':'Compétences et conditions de travail',CG:'Culture générale',AN:'Anglais'};
 const BL={'':'Tout',1:'Bloc 1',2:'Bloc 2',3:'Bloc 3',4:'Bloc 4',CG:'Culture générale',AN:'Anglais'};
@@ -512,15 +529,23 @@ function afficherBibliotheque(recherche=''){
 function changerStatutFiche(id,valeur){S.fiches=S.fiches||{};S.fiches[id]=valeur;sync()}
 async function ouvrirDocument(id){try{const d=D.find(x=>x.id===id);if(!d)return;const r=await api('texte_document',{id});show(`<article class="article"><span class="badge">${H(nomsTypes[d.type_document]||'Document')}</span><h1>${H(d.titre)}</h1><p class="small">${H(d.fichier_nom||'')} · ${H(d.sous_bloc||'')}</p><div class="c"><pre>${H(r.texte)}</pre></div><button class="q" onclick="cours()">Retour à la bibliothèque</button></article>`)}catch(e){toastTheme(e.message,'ko')}}
 async function supprimerDocument(id){if(!await modaleTheme('Supprimer définitivement ce document ?',true))return;try{await api('supprimer_document',{id});await charger();toastTheme('Document supprimé.','ok');cours()}catch(e){toastTheme(e.message,'ko')}}
-async function lire(nom,buf){
- const ext=nom.split('.').pop().toLowerCase();
- if(ext==='txt')return new TextDecoder().decode(buf);
- if(ext==='docx')return(await mammoth.extractRawText({arrayBuffer:buf})).value;
- if(ext!=='pdf')throw new Error('format non lu');
- pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
- const p=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;let t='';
- for(let n=1;n<=p.numPages;n++)t+=(await(await p.getPage(n)).getTextContent()).items.map(x=>x.str).join(' ')+'\n';
- return t;
+async function lirePdf(buf) {
+  try {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const p = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
+    let t = '';
+    for (let n = 1; n <= p.numPages; n++) {
+      const page = await p.getPage(n);
+      const content = await page.getTextContent();
+      t += content.items.map(x => x.str).join(' ') + '\n';
+    }
+    return t;
+  } catch (err) {
+    console.warn('Lecture PDF impossible :', err);
+    window.toastTheme?.('Lecture PDF indisponible sur cet appareil (worker bloqué).', 'ko');
+    return '';
+  }
 }
 async function analyserImports(b){
  if(!imports.length)return toastTheme('Ajoute au moins un document.','ko');
