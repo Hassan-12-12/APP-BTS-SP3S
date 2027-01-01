@@ -2001,5 +2001,33 @@ nettoyerAccueil();
 new MutationObserver(nettoyerAccueil).observe(document.getElementById('m')||document.body,{childList:true,subtree:true});
 })();
 </script>
+ <style>
+#m .choix.tout,
+#m .choix.tout span,
+#m .choix.tout small{
+ color:#FFFFFF!important;
+ opacity:1!important;
+}
+:root[data-theme=dark] #m .choix.tout,
+:root[data-theme=dark] #m .choix.tout span,
+:root[data-theme=dark] #m .choix.tout small{
+ color:#14102B!important;
+ opacity:1!important;
+}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme=light]) #m .choix.tout,
+ :root:not([data-theme=light]) #m .choix.tout span,
+ :root:not([data-theme=light]) #m .choix.tout small{
+  color:#14102B!important;
+  opacity:1!important;
+ }
+}
+#m .choix.tout .jauge{
+ background:rgba(255,255,255,.28);
+}
+:root[data-theme=dark] #m .choix.tout .jauge{
+ background:rgba(20,16,43,.22);
+}
+</style>
 </body>
 </html>
