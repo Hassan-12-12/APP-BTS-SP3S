@@ -29,7 +29,7 @@ html{scroll-behavior:smooth;scroll-padding-top:16px}
 body{margin:0 auto;max-width:960px;min-height:100vh;padding:calc(30px + env(safe-area-inset-top)) 20px calc(112px + env(safe-area-inset-bottom));background:var(--paper);color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
 body:not(.connecte) nav{display:none}
 .oeil-mdp{position:relative;z-index:3;background:var(--surface)}
-h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,sans-serif;line-height:1.25;letter-spacing:-.025em}
+ h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,sans-serif;line-height:1.25;letter-spacing:-.025em}
 h1{font-size:clamp(1.8rem,5vw,2.4rem);margin:10px 0 18px;font-weight:800}
 h2{font-size:1.35rem;margin:26px 0 12px}
 h3{font-size:1.05rem;margin:0 0 10px}
@@ -60,7 +60,7 @@ textarea{resize:vertical;min-height:120px}
 .champ-mdp input{margin:0;padding-right:48px}
 .oeil-mdp{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;padding:6px 8px;font-size:1rem;line-height:1;width:auto;margin:0}
 .util-ligne{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
-.util-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.util-actions{display:flex;gap:8px;flex-wrap:wrap}
 .util-stats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
 .piste{height:7px;background:var(--surface-soft);border-radius:99px;overflow:hidden;margin:6px 0 16px}
 .piste div{height:100%;background:var(--primary);border-radius:99px;transition:width .9s var(--ease-out)}
@@ -163,16 +163,10 @@ nav button svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.6;fill:
 .branches summary{color:var(--n)}
 .bulle.moi{margin-left:14%;background:var(--primary-soft)}
 .bulle.ia{margin-right:8%}
-.toast-theme-wrap{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:220;display:grid;gap:8px;width:min(92vw,420px);pointer-events:none}
-.toast-theme{padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:var(--shadow);font-weight:600;font-size:.92rem;animation:deplie .28s var(--ease-out)}
-.toast-theme.ok{background:var(--success-bg);border-color:var(--success);color:var(--success)}
-.toast-theme.ko{background:var(--danger-bg);border-color:var(--danger);color:var(--danger)}
-.toast-theme.info{background:var(--primary-soft);border-color:var(--primary);color:var(--primary)}
 </style>
 </head>
 <body>
 <div id="readProgress" aria-hidden="true"><span></span></div>
-<div id="toastWrap" class="toast-theme-wrap" aria-live="polite"></div>
 <main id="m" aria-live="polite"></main>
 <nav aria-label="Navigation principale"><span class="nav-track"><span class="nav-indicator" id="navIndicator"></span></span>
  <button data-tab="accueil" onclick="accueil()"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
@@ -193,19 +187,6 @@ const H=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 const teinte=sb=>`--k:var(--${/^[1-4]/.test(sb)?'b'+sb[0]:'bg'})`;
 const calme=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-window.toastTheme=(message,type='info')=>{
- const wrap=$('toastWrap');if(!wrap)return;
- const el=document.createElement('div');
- el.className=`toast-theme ${type}`;
- el.textContent=String(message||'');
- wrap.appendChild(el);
- setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .25s';setTimeout(()=>el.remove(),260)},3200);
-};
-
-const clePersoFicheShared=id=>`fiche_perso_${moi?.prenom||'anon'}_${id}`;
-const lirePersoFicheShared=id=>{try{return JSON.parse(localStorage.getItem(clePersoFicheShared(id))||'null')}catch{return null}};
-const sauverPersoFicheShared=(id,val)=>{try{localStorage.setItem(clePersoFicheShared(id),JSON.stringify(val))}catch{}};
-
 function equiperMdp(racine=document){
  racine.querySelectorAll('input[type="password"]').forEach(inp=>{
   if(inp.dataset.oeilOk)return;
@@ -219,12 +200,10 @@ function equiperMdp(racine=document){
   btn.className='oeil-mdp';
   btn.setAttribute('aria-label','Afficher ou masquer le mot de passe');
   btn.textContent='👁️';
-  btn.onclick=ev=>{
-   ev.preventDefault();ev.stopPropagation();
+  btn.onclick=()=>{
    const voir=inp.type==='password';
    inp.type=voir?'text':'password';
-   btn.textContent=voir?'🙈':'👁️';
-  };
+  btn.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();const voir=inp.type==='password';inp.type=voir?'text':'password';btn.textContent=voir?'🙈':'👁️'});  };
   wrap.appendChild(btn);
  });
 }
@@ -249,7 +228,7 @@ function enhanceView(){
   e.target.classList.add('is-visible');animer(e.target);revealObserver.unobserve(e.target);
   setTimeout(()=>{e.target.classList.remove('reveal','is-visible');e.target.style.transitionDelay=''},900);
  }),{threshold:0,rootMargin:'0px 0px -30px 0px'});
- cibles.forEach((el,i)=>{el.classList.add('reveal');el.style.transitionDelay=(i%4)*60+'ms';revealObserver.observe(e.target)});
+ cibles.forEach((el,i)=>{el.classList.add('reveal');el.style.transitionDelay=(i%4)*60+'ms';revealObserver.observe(el)});
  root.querySelectorAll('.piste').forEach(p=>{if(!p.closest('.reveal'))animer(p.parentElement)});
  updateReadProgress();
 }
@@ -336,10 +315,7 @@ async function inscrire(){
  }catch(e){$('loginMsg').textContent=e.message;if(b){b.disabled=false;b.textContent='Créer mon espace'}}
 }
 function sortir(){discussion=[];localStorage.removeItem('moi');moi={};admin=false;prete=false;S=vide();C=[];majNavigation();login()}
-async function changerProfil(){
- const ok=typeof modaleTheme==='function'?await modaleTheme('Te déconnecter pour changer de profil ?',true):confirm('Te déconnecter pour changer de profil ?');
- if(ok)sortir();
-}
+function changerProfil(){if(confirm('Te déconnecter pour changer de profil ?'))sortir()}
 function setActive(tab){
  document.querySelectorAll('nav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  const i=['accueil','cours','quiz','flash','ia','cas'].indexOf(tab),el=$('navIndicator');
@@ -382,20 +358,10 @@ function rendreUsers(filtre=''){
  if(stats)stats.innerHTML=`<span class="badge">Total : ${total}</span><span class="badge ok">Actifs : ${actifs}</span><span class="badge ko">Suspendus : ${suspendus}</span>`;
  const rows=cacheUsers.filter(u=>!q||String(u.prenom||'').toLowerCase().includes(q));
  if(!rows.length){box.innerHTML='<p class="small">Aucun compte trouvé.</p>';return}
- const courant=String(moi.prenom||'').trim().toLowerCase();
- box.innerHTML=rows.map(u=>{
-  const idLower=String(u.prenom||'').trim().toLowerCase();
-  const estAdmin=Boolean(u.admin||u.data?.admin||idLower==='admin');
-  const estMoi=idLower===courant;
-  const protege=estAdmin||estMoi;
-  return `<div class="util-ligne">
-   <div><strong>${H(u.prenom)}</strong> ${estAdmin?'<span class="badge">Admin</span>':''} ${u.bloque?'<span class="badge ko">Suspendu</span>':'<span class="badge ok">Actif</span>'}<br><small>${u.xp||0} XP</small></div>
-   <div class="util-actions">
-    <button type="button" onclick="toggleBlocage('${H(u.prenom)}',${!u.bloque})">${u.bloque?'Réactiver':'Suspendre'}</button>
-    ${protege?'<span class="small">Compte protégé</span>':`<button type="button" class="ko" onclick="supprimerCompte('${H(u.prenom)}')">Supprimer</button>`}
-   </div>
-  </div>`;
- }).join('');
+ box.innerHTML=rows.map(u=>`<div class="util-ligne">
+  <div><strong>${H(u.prenom)}</strong> ${u.bloque?'<span class="badge ko">Suspendu</span>':'<span class="badge ok">Actif</span>'}<br><small>${u.xp||0} XP</small></div>
+  <div class="util-actions"><button type="button" onclick="toggleBlocage('${H(u.prenom)}',${!u.bloque})">${u.bloque?'Réactiver':'Suspendre'}</button><button type="button" class="ko" onclick="supprimerCompte('${H(u.prenom)}')">Supprimer</button></div>
+ </div>`).join('');
 }
 window.utilisateursAdmin=async()=>{
  if(!admin)return;
@@ -416,16 +382,12 @@ window.utilisateursAdmin=async()=>{
  }
 };
 window.toggleBlocage=async(cible,bloque)=>{
- const ok=await modaleTheme(`${bloque?'Suspendre':'Réactiver'} « ${cible} » ?`,true);
- if(!ok)return;
- try{await api('toggle_blocage_utilisateur',{cible,bloque});toastTheme(`${bloque?'Compte suspendu':'Compte réactivé'}.`,'ok');utilisateursAdmin()}
- catch(e){toastTheme(e.message,'ko')}
+ if(!confirm(`${bloque?'Suspendre':'Réactiver'} « ${cible} » ?`))return;
+ try{await api('toggle_blocage_utilisateur',{cible,bloque});utilisateursAdmin()}catch(e){alert(e.message)}
 };
 window.supprimerCompte=async(cible)=>{
- const ok=await modaleTheme(`Supprimer « ${cible} » ?`,true);
- if(!ok)return;
- try{await api('supprimer_utilisateur',{cible});toastTheme('Compte supprimé.','ok');utilisateursAdmin()}
- catch(e){toastTheme(e.message,'ko')}
+ if(!confirm(`Supprimer « ${cible} » ?`))return;
+ try{await api('supprimer_utilisateur',{cible});utilisateursAdmin()}catch(e){alert(e.message)}
 };
 
 function cours(){
@@ -480,8 +442,8 @@ async function selectionFichiers(fichiers){
  renduImport();if(etat)etat.textContent=`${imports.length} document(s) prêt(s) à être classé(s).`;
 }
 function ajouterTexteColle(){
- const t=$('tx')?.value.trim();if(!t)return toastTheme('Colle d’abord le texte à importer.','ko');
- imports.push({name:'Texte collé',fileName:'Texte collé',text:t,type:'cours',bloc:'',consigne:'',preview:null,done:false});$('tx').value='';renduImport();toastTheme('Texte ajouté à la liste.','ok');
+ const t=$('tx')?.value.trim();if(!t)return alert('Colle d’abord le texte à importer.');
+ imports.push({name:'Texte collé',fileName:'Texte collé',text:t,type:'cours',bloc:'',consigne:'',preview:null,done:false});$('tx').value='';renduImport();
 }
 function afficherBibliotheque(recherche=''){
  const root=$('listeBibli');if(!root)return;
@@ -494,8 +456,8 @@ function afficherBibliotheque(recherche=''){
  const hist=$('historiqueImports');if(hist)hist.innerHTML=L.length?L.slice(0,12).map(x=>`<p><strong>${new Date(x.cree).toLocaleString('fr-FR')}</strong> · ${x.total_documents} document(s) · ${x.total_cours} fiche(s) · ${x.total_referentiels} référentiel(s) · ${x.total_exercices+x.total_corriges+x.total_complements} autre(s) · ${x.nb_erreurs} erreur(s) · ${H(x.statut)}</p>`).join(''):'<p class="small">Aucun import pour le moment.</p>';
 }
 function changerStatutFiche(id,valeur){S.fiches=S.fiches||{};S.fiches[id]=valeur;sync()}
-async function ouvrirDocument(id){try{const d=D.find(x=>x.id===id);if(!d)return;const r=await api('texte_document',{id});show(`<article class="article"><span class="badge">${H(nomsTypes[d.type_document]||'Document')}</span><h1>${H(d.titre)}</h1><p class="small">${H(d.fichier_nom||'')} · ${H(d.sous_bloc||'')}</p><div class="c"><pre>${H(r.texte)}</pre></div><button class="q" onclick="cours()">Retour à la bibliothèque</button></article>`)}catch(e){toastTheme(e.message,'ko')}}
-async function supprimerDocument(id){if(!await modaleTheme('Supprimer définitivement ce document ?',true))return;try{await api('supprimer_document',{id});await charger();toastTheme('Document supprimé.','ok');cours()}catch(e){toastTheme(e.message,'ko')}}
+async function ouvrirDocument(id){try{const d=D.find(x=>x.id===id);if(!d)return;const r=await api('texte_document',{id});show(`<article class="article"><span class="badge">${H(nomsTypes[d.type_document]||'Document')}</span><h1>${H(d.titre)}</h1><p class="small">${H(d.fichier_nom||'')} · ${H(d.sous_bloc||'')}</p><div class="c"><pre>${H(r.texte)}</pre></div><button class="q" onclick="cours()">Retour à la bibliothèque</button></article>`)}catch(e){alert(e.message)}}
+async function supprimerDocument(id){if(!confirm('Supprimer définitivement ce document ?'))return;try{await api('supprimer_document',{id});await charger();cours()}catch(e){alert(e.message)}}
 async function lire(nom,buf){
  const ext=nom.split('.').pop().toLowerCase();
  if(ext==='txt')return new TextDecoder().decode(buf);
@@ -507,7 +469,7 @@ async function lire(nom,buf){
  return t;
 }
 async function analyserImports(b){
- if(!imports.length)return toastTheme('Ajoute au moins un document.','ko');
+ if(!imports.length)return alert('Ajoute au moins un document.');
  b.disabled=true;const etat=$('etat');
  try{
   for(let i=0;i<imports.length;i++){
@@ -522,11 +484,11 @@ async function analyserImports(b){
  }finally{b.disabled=false;renduImport()}
 }
 async function validerImports(b){
- const a=imports.filter(d=>d.preview&&!d.done);if(!a.length)return toastTheme('Aucune prévisualisation à valider.','ko');
+ const a=imports.filter(d=>d.preview&&!d.done);if(!a.length)return alert('Aucune prévisualisation à valider.');
  const publics=a.filter(d=>d.vis!=='prive');
- if(publics.length&&!await modaleTheme(publics.length+' document(s) seront publics : '+publics.map(d=>d.preview.titre).join(', ')+'. '+(admin?'':'Ce choix est définitif. ')+'Continuer ?',true))return;
+ if(publics.length&&!confirm(publics.length+' document(s) seront publics : '+publics.map(d=>d.preview.titre).join(', ')+'. '+(admin?'':'Ce choix est définitif. ')+'Continuer ?'))return;
  const doublons=a.filter(d=>d.type==='cours'?C.some(c=>c.titre.trim().toLowerCase()===d.preview.titre.trim().toLowerCase()):D.some(x=>x.titre.trim().toLowerCase()===d.preview.titre.trim().toLowerCase()));
- if(doublons.length&&!await modaleTheme('Certains titres existent déjà : '+doublons.map(d=>d.preview.titre).join(', ')+'. Veux-tu quand même les importer ?',true))return;
+ if(doublons.length&&!confirm('Certains titres existent déjà : '+doublons.map(d=>d.preview.titre).join(', ')+'. Veux-tu quand même les importer ?'))return;
  b.disabled=true;let ok=0,erreurs=[];const comptes={total_cours:0,total_referentiels:0,total_exercices:0,total_corriges:0,total_complements:0};let lot_id=null;
  try{
   const lot=await api('creer_lot',{total_documents:a.length});lot_id=lot.lot_id;
@@ -540,11 +502,10 @@ async function validerImports(b){
   if(lot_id)await api('terminer_lot',{lot_id,...comptes,nb_erreurs:erreurs.length,statut:erreurs.length?(ok?'partiel':'echec'):'termine'});
   await charger();
   $('etat').textContent=`${ok} document(s) enregistré(s). ${erreurs.length?erreurs.length+' erreur(s).':''}`;
-  if(erreurs.length)await modaleTheme(erreurs.join('\n'),false);
-  else if(ok)toastTheme(`${ok} document(s) enregistré(s).`,'ok');
+  if(erreurs.length)alert(erreurs.join('\n'));
   if(imports.every(d=>d.done)){imports=[];cours()}
   else renduImport();
- }catch(e){toastTheme(e.message,'ko')}finally{b.disabled=false}
+ }catch(e){alert(e.message)}finally{b.disabled=false}
 }
 function fiche(i){
  setActive('cours');const c=C[i],f=c.fiche,ch=f.chapitres||[];
@@ -560,11 +521,11 @@ function fiche(i){
  (f.exemple_sp3s?encadre('Exemple SP3S','primary',`<p>${H(f.exemple_sp3s)}</p>`):'')+
  ((f.notions||[]).length?`<div class="topline"><h2>Notions clés (${f.notions.length})</h2><button class="quiet" onclick="toutOuvrir(this)">Tout ouvrir</button></div><div class="notions">${f.notions.map((n,j)=>`<details class="c notion"><summary><b>${j+1}</b><span>${H(n.terme)}</span></summary><p>${H(n.definition)}</p></details>`).join('')}</div>`:'')+
  (f.a_texte?`<button class="q" onclick="texte(${c.id},this)">Lire le texte intégral de ${H(f.fichier_nom||c.titre)}</button><div id="src"></div>`:'<p class="small">Cours ancien : ajoute à nouveau le fichier pour mémoriser son texte.</p>')+'</article>');
- if(c.sous_bloc==='AN'&&f.a_texte)api('texte',{id:c.id}).then(d=>{texteAnglais=d.texte;const p=$('play');if(p){p.disabled=false;p.textContent='Lire à voix haute'}},e=>toastTheme(e.message,'ko'));
+ if(c.sous_bloc==='AN'&&f.a_texte)api('texte',{id:c.id}).then(d=>{texteAnglais=d.texte;const p=$('play');if(p){p.disabled=false;p.textContent='Lire à voix haute'}},e=>alert(e.message));
 }
 function toutOuvrir(b){const l=[...document.querySelectorAll('.notion')],ouvrir=l.some(d=>!d.open);l.forEach(d=>d.open=ouvrir);b.textContent=ouvrir?'Tout fermer':'Tout ouvrir';updateReadProgress()}
-async function texte(id,b){b.disabled=true;try{const d=await api('texte',{id});$('src').innerHTML=`<div class="c"><pre>${H(d.texte)}</pre></div>`;updateReadProgress()}catch(e){toastTheme(e.message,'ko');b.disabled=false}}
-async function suppr(id){if(!await modaleTheme('Supprimer définitivement ce cours ?',true))return;try{await api('supprimer',{id});await charger();toastTheme('Cours supprimé.','ok');cours()}catch(e){toastTheme(e.message,'ko')}}
+async function texte(id,b){b.disabled=true;try{const d=await api('texte',{id});$('src').innerHTML=`<div class="c"><pre>${H(d.texte)}</pre></div>`;updateReadProgress()}catch(e){alert(e.message);b.disabled=false}}
+async function suppr(id){if(!confirm('Supprimer définitivement ce cours ?'))return;try{await api('supprimer',{id});await charger();cours()}catch(e){alert(e.message)}}
 function choix(mode){
  setActive(mode==='quiz'?'quiz':'flash');if(!prete)return login();
  const cle=mode==='quiz'?'qcm':'notions',unite=mode==='quiz'?'question(s)':'carte(s)',action=mode==='quiz'?'quiz':'flash';
@@ -622,11 +583,11 @@ function cas(){
  (S.historique.length?'<div class="c"><h3>Mes résultats indicatifs</h3>'+S.historique.map(h=>`<p>${H(h.date)} · ${H(h.titre)} : <strong>${H(h.note)}</strong></p>`).join('')+'</div>':'')+'</div>');
 }
 async function creer(bloc,b){
- const k=S.casEnCours;if(k&&!k.correction&&!await modaleTheme('Remplacer le cas en cours ? Ta copie sera perdue.',true))return;
- if(!C.some(c=>bloc==='1.4'?c.sous_bloc==='1.4':c.sous_bloc.startsWith(bloc+'.')))return toastTheme(bloc==='1.4'?'Ajoute d’abord un cours dans la compétence 1.4.':'Ajoute d’abord un cours dans ce bloc.','ko');
+ const k=S.casEnCours;if(k&&!k.correction&&!confirm('Remplacer le cas en cours ? Ta copie sera perdue.'))return;
+ if(!C.some(c=>bloc==='1.4'?c.sous_bloc==='1.4':c.sous_bloc.startsWith(bloc+'.')))return alert(bloc==='1.4'?'Ajoute d’abord un cours dans la compétence 1.4.':'Ajoute d’abord un cours dans ce bloc.');
  b.disabled=true;b.textContent='Préparation du cas…';
  try{const sujet=await api(bloc==='1.4'?'mise':'cas',{bloc,notions:''});S.casEnCours={bloc,sujet,brouillon:'',correction:null,maj:Date.now()};garderLocal();sync();majNavigation();voir()}
- catch(e){toastTheme(e.message,'ko');cas()}
+ catch(e){alert(e.message);cas()}
 }
 function graphique(g){
  if(!g||!g.labels)return'';const v=(g.valeurs||[]).map(Number),max=Math.max(1,...v);
@@ -653,10 +614,10 @@ function correction(c){
  `<div class="c"><h3>Corrigé type</h3><p style="white-space:pre-wrap">${H(typeof c.modele==='string'?c.modele:JSON.stringify(c.modele,null,2))}</p></div>`;
 }
 async function corriger(b){
- const k=S.casEnCours,reponse=$('rep').value;if(!reponse.trim())return toastTheme('Écris ta réponse avant de la faire corriger.','ko');
+ const k=S.casEnCours,reponse=$('rep').value;if(!reponse.trim())return alert('Écris ta réponse avant de la faire corriger.');
  b.disabled=true;b.textContent='Correction en cours…';
- try{const c=await api('corriger',{sujet:k.sujet,reponse});k.brouillon=S.casEnCours===k?($('rep')?.value??reponse):k.brouillon;k.correction=c;k.maj=Date.now();S.historique=[{date:jour(),titre:k.sujet.titre||'Cas bloc '+k.bloc,note:c.note_estimee},...S.historique].slice(0,20);garderLocal();sync();majNavigation();if(S.casEnCours===k&&$('x')){$('x').innerHTML='<div class="celebrate">'+correction(c)+'</div>';updateReadProgress()}toastTheme('Correction prête.','ok')}
- catch(e){toastTheme(e.message,'ko')}
+ try{const c=await api('corriger',{sujet:k.sujet,reponse});k.brouillon=S.casEnCours===k?($('rep')?.value??reponse):k.brouillon;k.correction=c;k.maj=Date.now();S.historique=[{date:jour(),titre:k.sujet.titre||'Cas bloc '+k.bloc,note:c.note_estimee},...S.historique].slice(0,20);garderLocal();sync();majNavigation();if(S.casEnCours===k&&$('x')){$('x').innerHTML='<div class="celebrate">'+correction(c)+'</div>';updateReadProgress()}}
+ catch(e){alert(e.message)}
  b.disabled=false;b.textContent='Corriger ma réponse';
 }
 function quitter(){clearInterval(minuteur);if(micro&&micro.state==='recording')micro.stop();window.speechSynthesis?.cancel()}
@@ -682,18 +643,18 @@ async function enregistrer(){
   micro=new MediaRecorder(flux);micro.ondataavailable=e=>morceaux.push(e.data);
   micro.onstop=()=>{flux.getTracks().forEach(t=>t.stop());const el=$('ecoute');if(el)el.innerHTML=`<audio controls style="width:100%" src="${URL.createObjectURL(new Blob(morceaux,{type:micro.mimeType}))}"></audio>`};
   micro.start();b.textContent='Arrêter l’enregistrement';
- }catch(e){toastTheme('Micro indisponible : autorise-le dans les réglages du navigateur.','ko')}
+ }catch(e){alert('Micro indisponible : autorise-le dans les réglages du navigateur.')}
 }
 async function jury(b){
  b.disabled=true;
  try{const d=await api('jury',{sujet:S.casEnCours.sujet,reponse:S.casEnCours.brouillon});if($('jury'))$('jury').innerHTML=d.questions.map((q,i)=>`<details class="c"><summary>Question ${i+1}</summary><p>${H(q)}</p></details>`).join('')}
- catch(e){toastTheme(e.message,'ko')}b.disabled=false;
+ catch(e){alert(e.message)}b.disabled=false;
 }
 async function bilan(b){
- const k=S.casEnCours;if(!k.brouillon.trim())return toastTheme('Écris d’abord tes notes de préparation.','ko');
+ const k=S.casEnCours;if(!k.brouillon.trim())return alert('Écris d’abord tes notes de préparation.');
  b.disabled=true;
- try{const c=await api('corriger',{sujet:k.sujet,reponse:k.brouillon,oral:true});k.correction=c;k.maj=Date.now();S.historique=[{date:jour(),titre:k.sujet.titre||'Mise en situation',note:c.note_estimee},...S.historique].slice(0,20);garderLocal();sync();majNavigation();if($('x'))$('x').innerHTML=correction(c);toastTheme('Retour prêt.','ok')}
- catch(e){toastTheme(e.message,'ko')}b.disabled=false;
+ try{const c=await api('corriger',{sujet:k.sujet,reponse:k.brouillon,oral:true});k.correction=c;k.maj=Date.now();S.historique=[{date:jour(),titre:k.sujet.titre||'Mise en situation',note:c.note_estimee},...S.historique].slice(0,20);garderLocal();sync();majNavigation();if($('x'))$('x').innerHTML=correction(c)}
+ catch(e){alert(e.message)}b.disabled=false;
 }
 function ecouter(){
  speechSynthesis.cancel();
@@ -725,7 +686,7 @@ async function demander(b){
   window.ajouterHistoriqueIA?.('user',question);
   window.ajouterHistoriqueIA?.('assistant',rep);
   if($('fil'))assistant();
- }catch(e){toastTheme(e.message,'ko');b.disabled=false;b.textContent='Envoyer'}
+ }catch(e){alert(e.message);b.disabled=false;b.textContent='Envoyer'}
 }
 if(moi.prenom&&moi.mdp)charger().then(accueil,e=>{moi={};localStorage.removeItem('moi');login(e.message)});else login();
 </script>
@@ -741,7 +702,7 @@ const Reco=window.SpeechRecognition||window.webkitSpeechRecognition;
 let reco=null;
 window.dicter=(id,b)=>{
  if(reco){const meme=reco.b===b;reco.stop();reco=null;if(meme)return}
- if(!Reco)return toastTheme('Dictée non disponible sur ce navigateur. Utilise le micro du clavier.','info');
+ if(!Reco)return alert('Dictée non disponible sur ce navigateur. Utilise le micro du clavier.');
  const r=new Reco();r.lang='fr-FR';r.continuous=true;r.b=b;
  r.onresult=e=>{
   const el=$(id);if(!el)return;
@@ -753,7 +714,7 @@ window.dicter=(id,b)=>{
   }
   el.dispatchEvent(new Event('input',{bubbles:true}));
  };
- r.onerror=e=>{if(/not-allowed/.test(e.error))toastTheme('Autorise le micro pour ce site dans les réglages du navigateur.','ko')};
+ r.onerror=e=>{if(/not-allowed/.test(e.error))alert('Autorise le micro pour ce site dans les réglages du navigateur.')};
  r.onend=()=>{b.textContent='🎤 Dicter';if(reco===r)reco=null};
  reco=r;b.textContent='⏹ Arrêter la dictée';r.start();
 };
@@ -824,7 +785,7 @@ renduImport=()=>{
 window.garder=(i,k,oui)=>{imports[i].masques[k]=!oui};
 window.modifierIA=async(i,b)=>{
  const d=imports[i],demande=(d.demande||'').trim();
- if(!demande)return toastTheme('Écris ou dicte ce que tu veux changer.','ko');
+ if(!demande)return alert('Écris ou dicte ce que tu veux changer.');
  b.disabled=true;b.textContent='Modification en cours…';
  const modifs=[...(d.modifs||[]),demande];
  try{
@@ -832,7 +793,7 @@ window.modifierIA=async(i,b)=>{
   d.avant={preview:d.preview,modifs:d.modifs||[]};
   r.titre=d.preview.titre;d.preview=r;d.modifs=modifs;d.demande='';
   renduImport();
- }catch(e){toastTheme(e.message,'ko');b.disabled=false;b.textContent='Modifier avec l’IA'}
+ }catch(e){alert(e.message);b.disabled=false;b.textContent='Modifier avec l’IA'}
 };
 window.annulerModif=i=>{const d=imports[i];d.preview=d.avant.preview;d.modifs=d.avant.modifs;d.avant=null;renduImport()};
 validerImports=async b=>{
@@ -864,7 +825,7 @@ cours=()=>{
 
 const TITRE='C’est l’heure de réviser !';
 function reglage(){
- const h=$('rappelHeure').value;if(!h){toastTheme('Choisis une heure.','ko');return null}
+ const h=$('rappelHeure').value;if(!h){alert('Choisis une heure.');return null}
  const jours=$('rappelJours').value;
  localStorage.setItem('rappel',JSON.stringify({h,jours}));
  const d=new Date(),[hh,mm]=h.split(':').map(Number);
@@ -886,7 +847,6 @@ window.rappelAgenda=()=>{
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
  a.download='rappel-revision.ics';document.body.appendChild(a);a.click();a.remove();
- toastTheme('Rappel ajouté au téléchargement.','ok');
 };
 const vue0=enhanceView;
 enhanceView=()=>{
@@ -916,17 +876,17 @@ function dessiner(){
  <label for="eTitre"><strong>Titre</strong></label><input id="eTitre" value="${H(br.titre)}">
  <label for="eBloc"><strong>Bloc ou matière</strong></label><select id="eBloc">${Object.entries(SB).map(([k,v])=>`<option value="${k}" ${k===br.bloc?'selected':''}>${k} ${H(v)}</option>`).join('')}</select>
  ${champ('eIntro','Introduction',f.introduction)}
- ${(f.chapitres||[]).map((x,i)=>`<div class="c"><label><strong>Chapitre ${i+1}</strong></label><input id="eT${i}" value="${H(x.titre)}">${champ('eC'+i,'Contenu',x.contenu,6)}${champ('eP'+i,'Points clés (un par ligne)',lignes(x.points_cles))}<button type="button" onclick="oterChapitre(${i})">Supprimer ce chapitre</button></div>`).join('')}
+ ${(f.chapitres||[]).map((x,i)=>`<div class="c"><label><strong>Chapitre ${i+1}</strong></label><input id="eT${i}" value="${H(x.titre)}">${champ('eC'+i,'Contenu',x.contenu,6)}${champ('eP'+i,'Points clés (un par ligne)',lignes(x.points_cles))}<button onclick="oterChapitre(${i})">Supprimer ce chapitre</button></div>`).join('')}
  ${champ('eResume','Synthèse (un point par ligne)',lignes(f.resume))}
  ${champ('eRetenir','À retenir (un point par ligne)',lignes(f.retenir))}
  ${champ('ePieges','Pièges (un par ligne)',lignes(f.pieges))}
  ${champ('eExemple','Exemple SP3S',f.exemple_sp3s)}
  ${champ('eNotions','Notions (une par ligne : terme :: définition)',(f.notions||[]).map(n=>n.terme+' :: '+n.definition).join('\n'),8)}
  <label for="eCarte">Carte mentale</label><select id="eCarte"><option value="oui">Affichée</option><option value="non" ${f.sans_carte?'selected':''}>Masquée</option></select>
- <div class="c">${champ('eIA','Demander une modification à l’IA','')}<button type="button" class="mic" onclick="dicter('eIA',this)">🎤 Dicter</button><button type="button" onclick="modifierFiche(this)">Modifier avec l’IA</button></div>
+ <div class="c">${champ('eIA','Demander une modification à l’IA','')}<button type="button" class="mic" onclick="dicter('eIA',this)">🎤 Dicter</button><button onclick="modifierFiche(this)">Modifier avec l’IA</button></div>
  <button class="p q" onclick="enregistrerFiche(this)">Enregistrer les modifications</button></div>`);
 }
-function lireFormulaireFiche(){
+function lire(){
  const f=br.fiche;br.titre=$('eTitre').value.trim();br.bloc=$('eBloc').value;
  f.introduction=$('eIntro').value;
  f.chapitres=(f.chapitres||[]).map((x,i)=>({...x,titre:$('eT'+i).value,contenu:$('eC'+i).value,points_cles:tableau($('eP'+i).value)}));
@@ -936,37 +896,35 @@ function lireFormulaireFiche(){
  f.sans_carte=$('eCarte').value==='non';
 }
 window.editerFiche=i=>{
- const c=C[i];if(!c)return toastTheme('Fiche introuvable.','ko');
- const perso=lirePersoFicheShared(c.id);
+ const c=C[i],perso=lirePersoFiche(c.id);
  const baseFiche={...c.fiche,...(perso?.fiche||{})};
  const {prive,auteur,a_texte,fichier_nom,texte_source,...fiche}=baseFiche;
  br={i,id:c.id,titre:perso?.titre||c.titre,bloc:perso?.bloc||c.sous_bloc,prive,fichier_nom,a_texte,fiche:JSON.parse(JSON.stringify(fiche))};
  dessiner();
 };
-window.annulerEdition=async()=>{if(await modaleTheme('Abandonner les changements ?',true))fiche(br.i)};
-window.oterChapitre=i=>{lireFormulaireFiche();br.fiche.chapitres.splice(i,1);dessiner()};
+window.annulerEdition=()=>{if(confirm('Abandonner les changements ?'))fiche(br.i)};
+window.oterChapitre=i=>{lire();br.fiche.chapitres.splice(i,1);dessiner()};
 window.modifierFiche=async b=>{
- const demande=$('eIA').value.trim();if(!demande)return toastTheme('Écris ou dicte ce que tu veux changer.','ko');
- lireFormulaireFiche();b.disabled=true;b.textContent='Modification en cours…';
+ const demande=$('eIA').value.trim();if(!demande)return alert('Écris ou dicte ce que tu veux changer.');
+ lire();b.disabled=true;b.textContent='Modification en cours…';
  try{
   const r=await api('modifier_ia',{demande,fiche:br.fiche});
-  br.fiche={...r.fiche,sans_carte:br.fiche.sans_carte};dessiner();toastTheme('Fiche mise à jour par l’IA.','ok');
- }catch(e){toastTheme(e.message,'ko');b.disabled=false;b.textContent='Modifier avec l’IA'}
+  br.fiche={...r.fiche,sans_carte:br.fiche.sans_carte};dessiner();
+ }catch(e){alert(e.message);b.disabled=false;b.textContent='Modifier avec l’IA'}
 };
 window.enregistrerFiche=async b=>{
- lireFormulaireFiche();if(!br.titre)return toastTheme('Ajoute un titre.','ko');
+ lire();if(!br.titre)return alert('Ajoute un titre.');
  b.disabled=true;b.textContent='Enregistrement…';
  try{
   const id=br.id;
-  sauverPersoFicheShared(id,{titre:br.titre,bloc:br.bloc,fiche:br.fiche});
-  toastTheme('Modifications enregistrées.','ok');
+  sauverPersoFiche(id,{titre:br.titre,bloc:br.bloc,fiche:br.fiche});
   fiche(C.findIndex(c=>c.id===id));
- }catch(e){toastTheme(e.message,'ko');b.disabled=false;b.textContent='Enregistrer les modifications'}
+ }catch(e){alert(e.message);b.disabled=false;b.textContent='Enregistrer les modifications'}
 };
 const fiche2=fiche;
 fiche=i=>{
  fiche2(i);
- if(moi.prenom)$('m').querySelector('article h1')?.insertAdjacentHTML('afterend',`<button type="button" class="p" onclick="editerFiche(${i})">Modifier la fiche</button>`);
+ if(moi.prenom)$('m').querySelector('article h1').insertAdjacentHTML('afterend',`<button class="p" onclick="editerFiche(${i})">Modifier la fiche</button>`);
 };
 
 let selection=false;
@@ -988,22 +946,25 @@ window.modeSelection=()=>{selection=!selection;afficherBibliotheque($('recherche
 window.toutCocher=()=>coches().forEach(x=>x.checked=true);
 window.supprimerSelection=async b=>{
  const a=coches().filter(x=>x.checked).map(x=>({...x.dataset}));
- if(!a.length)return toastTheme('Coche au moins un élément.','ko');
- if(!await modaleTheme(`Supprimer définitivement ${a.length} élément(s) ?`,true))return;
+ if(!a.length)return alert('Coche au moins un élément.');
+ if(!confirm(`Supprimer définitivement ${a.length} élément(s) ?`))return;
  b.disabled=true;b.textContent='Suppression…';let echecs=0;
  for(const x of a){try{await api(x.action,{id:Number(x.id)})}catch(e){echecs++}}
  selection=false;
- try{await charger();cours()}catch(e){toastTheme(e.message,'ko')}
- if(echecs)toastTheme(echecs+' élément(s) n’ont pas pu être supprimés.','ko');
- else toastTheme('Sélection supprimée.','ok');
+ try{await charger();cours()}catch(e){alert(e.message)}
+ if(echecs)alert(echecs+' élément(s) n’ont pas pu être supprimés.');
 };
 })();
 </script>
 <script>
 (()=>{
+const clePersoFiche=id=>`fiche_perso_${moi.prenom||'anon'}_${id}`;
+const lirePersoFiche=id=>{try{return JSON.parse(localStorage.getItem(clePersoFiche(id))||'null')}catch{return null}};
+const sauverPersoFiche=(id,val)=>{try{localStorage.setItem(clePersoFiche(id),JSON.stringify(val))}catch{}};
+
 const fiche3=fiche;
 fiche=i=>{
- const c=C[i],orig=c.fiche,perso=lirePersoFicheShared(c.id),f={...orig,...(perso?.fiche||{})};
+ const c=C[i],orig=c.fiche,perso=lirePersoFiche(c.id),f={...orig,...(perso?.fiche||{})};
  for(const k in f)if(Array.isArray(f[k])?!f[k].length:f[k]==='')delete f[k];
  c.fiche=f;try{fiche3(i)}finally{c.fiche=orig}
 };
@@ -1020,10 +981,10 @@ afficherBibliotheque=(q='')=>{
  });
 };
 window.visibilite=async(id,doc,prive,b)=>{
- if(!await modaleTheme(prive?'Repasser en privé ?':'Partager avec toute la classe ? Ce choix est définitif.',true))return;
+ if(!confirm(prive?'Repasser en privé ?':'Partager avec toute la classe ? Ce choix est définitif.'))return;
  b.disabled=true;
- try{await api('visibilite',{id,doc,prive});await charger();toastTheme('Visibilité mise à jour.','ok');cours()}
- catch(e){toastTheme(e.message,'ko');b.disabled=false}
+ try{await api('visibilite',{id,doc,prive});await charger();cours()}
+ catch(e){alert(e.message);b.disabled=false}
 };
 })();
 </script>
@@ -1077,6 +1038,9 @@ bouton();
 
 let histo=localStorage.getItem('histoMasque')==='1';
 const etapes=()=>{const n=!imports.length?0:imports.some(d=>d.preview&&!d.done)?2:1;document.querySelectorAll('.etapes span').forEach((e,i)=>e.classList.toggle('actif',i===n))};
+const appliquerHisto=()=>{const h=$('historiqueImports'),b=$('btnHisto');if(!h||!b)return;h.style.display=histo?'none':'';b.textContent=histo?'Afficher l’historique':'Masquer l’historique'};
+window.basculerHisto=()=>{histo=!histo;localStorage.setItem('histoMasque',histo?'1':'0');appliquerHisto()};
+window.puce=v=>{$('filtreBloc').value=v;afficherBibliotheque($('rechercheBibli').value);document.querySelectorAll('.puces button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))};
 const cours5=cours,rendu5=renduImport,analyse5=analyserImports,valide5=validerImports;
 cours=()=>{
  cours5();const fi=$('fi');if(!fi)return;
@@ -1148,21 +1112,21 @@ window.demarrerExo=async b=>{
   if(enonce.length<30)throw new Error('Ajoute un document ou colle un énoncé (un scan en image ne peut pas être lu).');
   S.exo={titre:f?f.name:'Mon exercice',matiere:$('exMat').value,enonce,info:$('exInfo').value,fil:[]};
   await tour('');voirExo();
- }catch(e){S.exo=ancien;toastTheme(e.message,'ko');b.disabled=false;b.textContent='Commencer pas à pas'}
+ }catch(e){S.exo=ancien;alert(e.message);b.disabled=false;b.textContent='Commencer pas à pas'}
 };
 window.repExo=async(b,texte)=>{
- const m=texte||$('exRep').value.trim();if(!m)return toastTheme('Écris ou dicte ta réponse.','ko');
+ const m=texte||$('exRep').value.trim();if(!m)return alert('Écris ou dicte ta réponse.');
  b.disabled=true;b.textContent='Je réfléchis…';
- try{await tour(m.slice(0,4000));voirExo()}catch(e){toastTheme(e.message,'ko');voirExo()}
+ try{await tour(m.slice(0,4000));voirExo()}catch(e){alert(e.message);voirExo()}
 };
 window.miseWeb=async b=>{
- const k=S.casEnCours;if(k&&!k.correction&&!await modaleTheme('Remplacer le cas en cours ? Ta copie sera perdue.',true))return;
+ const k=S.casEnCours;if(k&&!k.correction&&!confirm('Remplacer le cas en cours ? Ta copie sera perdue.'))return;
  b.disabled=true;b.textContent='Recherche et création…';
  try{
   const sujet=await api('mise_web');
   if(!sujet.consigne)throw new Error('L’action « mise_web » manque dans le code API.');
   S.casEnCours={bloc:'1.4',sujet,brouillon:'',correction:null,maj:Date.now()};garderLocal();sync();majNavigation();voir();
- }catch(e){toastTheme(e.message,'ko');cas()}
+ }catch(e){alert(e.message);cas()}
 };
 })();
 </script>
@@ -1195,10 +1159,10 @@ window.ouvrirTravail=(t,i)=>{
  if(i>=0){const x=S[l].splice(i,1)[0];ranger(t);S[a]=x;garder()}
  t==='cas'?voir():voirExo();
 };
-window.oterTravail=async(t,i)=>{
- const [a,l]=PAIRES[t];if(!await modaleTheme('Supprimer ce travail et tes réponses ?',true))return;
+window.oterTravail=(t,i)=>{
+ const [a,l]=PAIRES[t];if(!confirm('Supprimer ce travail et tes réponses ?'))return;
  if(i<0){S[a]=null;if(t==='cas')localStorage.removeItem(cleLocale())}else S[l].splice(i,1);
- garder();toastTheme('Travail supprimé.','ok');cas();
+ garder();cas();
 };
 
 const ICONES={'3':'🏘️','4':'💼','1.4':'🤝'};
@@ -1486,46 +1450,27 @@ window.compte=()=>{
  show(`<div class="article"><button class="q" onclick="accueil()">← Retour</button><h1>Mot de passe</h1><div class="c">
  ${admin?'<label for="cible">Identifiant à réinitialiser</label><input id="cible" autocapitalize="none" autocomplete="off">':''}
  <label for="n1">${admin?'Mot de passe provisoire':'Nouveau mot de passe'}</label><input id="n1" type="password" autocomplete="new-password">
- <label for="n2">Confirmez-le</label><input id="n2" type="password" autocomplete="new-password">
+ <label for="n2">Confirme-le</label><input id="n2" type="password" autocomplete="new-password">
  <button class="p q" onclick="validerMdp(this)">Enregistrer</button></div></div>`);
-};
-window.monMotDePasse=()=>{
- show(`<div class="article"><button class="q" onclick="accueil()">← Retour</button><h1>Mon mot de passe</h1><div class="c">
- <label for="m1">Nouveau mot de passe</label><input id="m1" type="password" autocomplete="new-password">
- <label for="m2">Confirmez-le</label><input id="m2" type="password" autocomplete="new-password">
- <button class="p q" onclick="validerMonMdpPerso(this)">Enregistrer mon mot de passe</button></div></div>`);
-};
-window.validerMonMdpPerso=async b=>{
- const nouveau=$('m1')?.value||'',conf=$('m2')?.value||'';
- if(nouveau.length<8)return toastTheme('8 caractères min., 1 majuscule, 1 lettre, 1 chiffre et 1 symbole.','ko');
- if(nouveau!==conf)return toastTheme('Les deux saisies sont différentes.','ko');
- b.disabled=true;
- try{
-  await file;
-  await api('changer_mdp',{nouveau});
-  moi.mdp=nouveau;localStorage.setItem('moi',JSON.stringify(moi));
-  toastTheme('Ton mot de passe a été mis à jour.','ok');accueil();
- }catch(e){toastTheme(e.message,'ko');b.disabled=false}
 };
 window.validerMdp=async b=>{
  const nouveau=$('n1').value,cible=$('cible')?.value.trim();
- if(nouveau.length<4)return toastTheme('4 caractères minimum.','ko');
- if(nouveau!==$('n2').value)return toastTheme('Les deux saisies sont différentes.','ko');
- if(admin&&!cible)return toastTheme('Indique l’identifiant.','ko');
+ if(nouveau.length<4)return alert('4 caractères minimum.');
+ if(nouveau!==$('n2').value)return alert('Les deux saisies sont différentes.');
+ if(admin&&!cible)return alert('Indique l’identifiant.');
  b.disabled=true;
  try{
   await file;
   await api(admin?'reinit_mdp':'changer_mdp',{nouveau,cible});
   if(!admin){moi.mdp=nouveau;localStorage.setItem('moi',JSON.stringify(moi))}
-  toastTheme('Mot de passe enregistré.','ok');accueil();
- }catch(e){toastTheme(e.message,'ko');b.disabled=false}
+  alert('Mot de passe enregistré.');accueil();
+ }catch(e){alert(e.message);b.disabled=false}
 };
 const vue13=enhanceView;
 enhanceView=()=>{
  const sortie=$('m').querySelector('[onclick="sortir()"]');
  if(sortie){
   if(admin&&!$('btnUsersAdmin'))sortie.insertAdjacentHTML('beforebegin','<button type="button" class="q" id="btnUsersAdmin" onclick="utilisateursAdmin()">Comptes inscrits</button>');
-  if(!$('m').querySelector('[onclick="monMotDePasse()"]'))sortie.insertAdjacentHTML('beforebegin','<button type="button" class="q" onclick="monMotDePasse()">Mon mot de passe</button>');
   if(!$('m').querySelector('[onclick="compte()"]'))sortie.insertAdjacentHTML('beforebegin','<button type="button" class="q" onclick="compte()">Mot de passe</button>');
  }
  if($('identifiant')&&!$('m').querySelector('.aide-mdp'))$('loginMsg').insertAdjacentHTML('beforebegin','<p class="small aide-mdp">Mot de passe oublié ? Demande un mot de passe provisoire à l’administrateur.</p>');
@@ -1538,8 +1483,8 @@ if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth
 (()=>{
 const montrer=code=>show(`<div class="article"><h1>Ton code de secours</h1><div class="c"><p class="chrono" style="font-size:1.4rem">${H(code.match(/.{4}/g).join('-'))}</p><p>Note-le ou fais une capture. Il ne sera plus affiché. Il sert si tu oublies ton mot de passe.</p><button class="p q" onclick="accueil()">Je l’ai noté</button></div></div>`);
 window.creerSecours=async()=>{
- if(!await modaleTheme('Créer un nouveau code ? L’ancien ne marchera plus.',true))return;
- try{montrer((await api('nouveau_secours')).secours)}catch(e){toastTheme(e.message,'ko')}
+ if(!confirm('Créer un nouveau code ? L’ancien ne marchera plus.'))return;
+ try{montrer((await api('nouveau_secours')).secours)}catch(e){alert(e.message)}
 };
 window.oubli=()=>show(`<div class="article"><button class="q" onclick="login()">← Retour</button><h1>Mot de passe oublié</h1><div class="c">
  <label for="oId">Identifiant</label><input id="oId" autocapitalize="none">
@@ -1553,12 +1498,12 @@ window.recuperer=async b=>{
   const r=await api('recuperer',{prenom,secours:$('oCode').value,nouveau});
   moi={prenom,mdp:nouveau};localStorage.setItem('moi',JSON.stringify(moi));
   await charger();montrer(r.secours);
- }catch(e){toastTheme(e.message,'ko');b.disabled=false}
+ }catch(e){alert(e.message);b.disabled=false}
 };
 const inscrire14=inscrire;
 inscrire=async()=>{
  await inscrire14();
- if(prete)try{montrer((await api('nouveau_secours')).secours)}catch(e){toastTheme(e.message,'ko')}
+ if(prete)try{montrer((await api('nouveau_secours')).secours)}catch(e){alert(e.message)}
 };
 const vue14=enhanceView;
 enhanceView=()=>{
@@ -1593,25 +1538,25 @@ inscrire=async()=>{
 const validerMdpOrig=window.validerMdp;
 window.validerMdp=async b=>{
  const nouveau=$('n1')?.value||'';
- if(!mdpValide(nouveau)){toastTheme(REGLE_MDP,'ko');return}
+ if(!mdpValide(nouveau))return alert(REGLE_MDP);
  return validerMdpOrig(b);
 };
 
 const recupOrig=window.recuperer;
 window.recuperer=async b=>{
  const nouveau=$('oMdp')?.value||'';
- if(!mdpValide(nouveau)){toastTheme(REGLE_MDP,'ko');return}
+ if(!mdpValide(nouveau))return alert(REGLE_MDP);
  return recupOrig(b);
 };
 
 window.supprimerMonCompte=async()=>{
- if(!await modaleTheme('Supprimer définitivement ton compte et toute ta progression ?',true))return;
- if(!await modaleTheme('Dernière confirmation : cette action est irréversible. Continuer ?',true))return;
+ if(!confirm('Supprimer définitivement ton compte et toute ta progression ?'))return;
+ if(!confirm('Dernière confirmation : cette action est irréversible. Continuer ?'))return;
  try{
   await api('supprimer_mon_compte');
-  toastTheme('Ton compte a été supprimé.','ok');
+  alert('Ton compte a été supprimé.');
   sortir();
- }catch(e){toastTheme(e.message,'ko')}
+ }catch(e){alert(e.message)}
 };
 
 const vueMdp=enhanceView;
@@ -1702,12 +1647,11 @@ window.ajouterHistoriqueIA=(role,texte)=>{
  rendreHistoriqueIA();
 };
 
-window.effacerHistoriqueIA=async()=>{
- if(!await modaleTheme('Effacer tout l’historique de discussion avec l’IA ?',true))return;
+window.effacerHistoriqueIA=()=>{
+ if(!confirm('Effacer tout l’historique de discussion avec l’IA ?'))return;
  ecrireHist([]);
  ecrireConvsReplie({});
  rendreHistoriqueIA();
- toastTheme('Historique effacé.','ok');
 };
 
 window.rendreHistoriqueIA=()=>{
@@ -1719,6 +1663,9 @@ window.rendreHistoriqueIA=()=>{
   appliquerEtatHistorique();
   return;
  }
+ zone.innerHTML=liste.map(m=>
+  `<div class="msg-ia"><strong>${m.role==='user'?'Toi':'IA'} :</strong> ${typeof H==='function'?H(m.texte):m.texte}</div>`
+ ).join('');
  const convs=construireDiscussions(liste);
  const etats=lireConvsReplie();
  const esc=s=>typeof H==='function'?H(s):String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1756,8 +1703,8 @@ const observer=new MutationObserver(()=>{
 observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-<style>
-.voile-theme{position:fixed;inset:0;z-index:210;display:grid;place-items:center;padding:18px;background:rgba(10,12,24,.58);backdrop-filter:blur(4px)}
+ <style>
+.voile-theme{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:18px;background:rgba(10,12,24,.58);backdrop-filter:blur(4px)}
 .carte-theme{width:min(100%,420px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
 .actions-theme{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
 </style>
@@ -1776,7 +1723,7 @@ window.modaleTheme=(message,avecAnnuler=true)=>new Promise(resolve=>{
 });
 })();
 </script>
-<script>
+ <script>
 (()=>{
 const equiper=()=>{
  document.querySelectorAll('input[type="password"]').forEach(inp=>{
@@ -1798,19 +1745,19 @@ const equiper=()=>{
    btn.textContent='👁️';
    wrap.appendChild(btn);
   }
-  btn.onclick=ev=>{
-   ev.preventDefault();ev.stopPropagation();
-   const voir=inp.type==='password';
-   inp.type=voir?'text':'password';
-   btn.textContent=voir?'🙈':'👁️';
-  };
+ btn.onclick=ev=>{
+ ev.preventDefault();ev.stopPropagation();
+ const voir=inp.type==='password';
+ inp.type=voir?'text':'password';
+ btn.textContent=voir?'🙈':'👁️';
+};
  });
 };
 equiper();
 new MutationObserver(equiper).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-<style>
+ <style>
 .profil-tiktok{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .avatar-tt{position:relative;width:84px;height:84px;border-radius:50%;overflow:hidden;border:2px solid var(--primary);background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;flex:0 0 84px}
 .avatar-tt img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
@@ -1850,8 +1797,8 @@ window.importerPhotoProfil=async fichier=>{
  const c=document.createElement('canvas');c.width=320;c.height=320;
  const s=Math.min(img.width,img.height);
  c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,320,320);
- try{localStorage.setItem(cle(),c.toDataURL('image/jpeg',0.85));toastTheme('Photo de profil mise à jour.','ok')}
- catch{toastTheme('Image trop lourde pour cet appareil.','ko')}
+ try{localStorage.setItem(cle(),c.toDataURL('image/jpeg',0.85))}
+ catch{if(typeof modaleTheme==='function')await modaleTheme('Image trop lourde pour cet appareil.',false)}
  fermerZoomPhoto();
  if(typeof accueil==='function')accueil();
 };
@@ -1879,10 +1826,9 @@ window.ouvrirZoomPhoto=()=>{
  v.querySelector('#ttFermer').onclick=fermerZoomPhoto;
  v.querySelector('#ttChanger').onclick=ouvrirInputPhoto;
  v.querySelector('#ttSuppr').onclick=async()=>{
-  const ok=await modaleTheme('Supprimer la photo de profil ?',true);
+  const ok=typeof modaleTheme==='function'?await modaleTheme('Supprimer la photo de profil ?',true):confirm('Supprimer la photo de profil ?');
   if(!ok)return;
   try{localStorage.removeItem(cle())}catch{}
-  toastTheme('Photo de profil supprimée.','ok');
   fermerZoomPhoto();
   if(typeof accueil==='function')accueil();
  };
@@ -1932,7 +1878,7 @@ enhanceView=()=>{
 if(document.querySelector('#m .ring')&&typeof accueil==='function')accueil();
 })();
 </script>
-<style>
+ <style>
 body:not(.connecte) .theme{display:none!important}
 #m .topline [onclick*="changerProfil"]{display:none!important}
 .hero-cas{margin-bottom:14px}
@@ -2055,22 +2001,35 @@ nettoyerAccueil();
 new MutationObserver(nettoyerAccueil).observe(document.getElementById('m')||document.body,{childList:true,subtree:true});
 })();
 </script>
-<style>
+ <style>
 #m .choix.tout,
 #m .choix.tout span,
-#m .choix.tout small{color:#FFFFFF!important;opacity:1!important}
+#m .choix.tout small{
+ color:#FFFFFF!important;
+ opacity:1!important;
+}
 :root[data-theme=dark] #m .choix.tout,
 :root[data-theme=dark] #m .choix.tout span,
-:root[data-theme=dark] #m .choix.tout small{color:#14102B!important;opacity:1!important}
+:root[data-theme=dark] #m .choix.tout small{
+ color:#14102B!important;
+ opacity:1!important;
+}
 @media(prefers-color-scheme:dark){
  :root:not([data-theme=light]) #m .choix.tout,
  :root:not([data-theme=light]) #m .choix.tout span,
- :root:not([data-theme=light]) #m .choix.tout small{color:#14102B!important;opacity:1!important}
+ :root:not([data-theme=light]) #m .choix.tout small{
+  color:#14102B!important;
+  opacity:1!important;
+ }
 }
-#m .choix.tout .jauge{background:rgba(255,255,255,.28)}
-:root[data-theme=dark] #m .choix.tout .jauge{background:rgba(20,16,43,.22)}
+#m .choix.tout .jauge{
+ background:rgba(255,255,255,.28);
+}
+:root[data-theme=dark] #m .choix.tout .jauge{
+ background:rgba(20,16,43,.22);
+}
 </style>
-<script>
+ <script>
 (()=>{
 const TITRE='C’est l’heure de réviser !';
 const CLE_RAPPEL='rappel';
@@ -2094,7 +2053,11 @@ const formaterICS=d=>
 
 const calculerRappel=()=>{
  const h=document.getElementById('rappelHeure')?.value;
- if(!h){toastTheme('Choisis une heure.','ko');return null}
+ if(!h){
+  if(typeof modaleTheme==='function')modaleTheme('Choisis une heure.',false);
+  else alert('Choisis une heure.');
+  return null;
+ }
  const mode=document.getElementById('rappelJours')?.value||'tous';
  const dateStr=document.getElementById('rappelDate')?.value||'';
  const [hh,mm]=h.split(':').map(Number);
@@ -2102,7 +2065,11 @@ const calculerRappel=()=>{
  try{localStorage.setItem(CLE_RAPPEL,JSON.stringify({h,jours:mode,date:dateStr}))}catch(e){}
 
  if(mode==='ponctuel'){
-  if(!dateStr){toastTheme('Choisis un jour précis.','ko');return null}
+  if(!dateStr){
+   if(typeof modaleTheme==='function')modaleTheme('Choisis un jour précis.',false);
+   else alert('Choisis un jour précis.');
+   return null;
+  }
   const [y,m,j]=dateStr.split('-').map(Number);
   const debut=new Date(y,m-1,j,hh,mm,0,0);
   const fin=new Date(debut.getTime()+36e5);
@@ -2130,7 +2097,13 @@ window.syncChampDateRappel=()=>{
 
 window.rappelGoogle=()=>{
  const r=calculerRappel();if(!r)return;
- const params={action:'TEMPLATE',text:TITRE,dates:r.debut+'/'+r.fin,ctz:Intl.DateTimeFormat().resolvedOptions().timeZone,details:location.href};
+ const params={
+  action:'TEMPLATE',
+  text:TITRE,
+  dates:r.debut+'/'+r.fin,
+  ctz:Intl.DateTimeFormat().resolvedOptions().timeZone,
+  details:location.href
+ };
  if(r.regle)params.recur='RRULE:'+r.regle;
  window.open('https://calendar.google.com/calendar/render?'+new URLSearchParams(params),'_blank');
 };
@@ -2139,16 +2112,32 @@ window.rappelAgenda=()=>{
  const r=calculerRappel();if(!r)return;
  const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
  const lignes=[
-  'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Revision SP3S//FR','BEGIN:VEVENT',
-  'UID:'+Date.now()+'@revision-sp3s','DTSTAMP:'+stamp,'DTSTART:'+r.debut,'DTEND:'+r.fin,
-  ...(r.regle?['RRULE:'+r.regle]:[]),
-  'SUMMARY:'+TITRE,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+TITRE,'TRIGGER:PT0M','END:VALARM',
-  'END:VEVENT','END:VCALENDAR'
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  'PRODID:-//Revision SP3S//FR',
+  'BEGIN:VEVENT',
+  'UID:'+Date.now()+'@revision-sp3s',
+  'DTSTAMP:'+stamp,
+  'DTSTART:'+r.debut,
+  'DTEND:'+r.fin
  ];
+ if(r.regle)lignes.push('RRULE:'+r.regle);
+ lignes.push(
+  'SUMMARY:'+TITRE,
+  'BEGIN:VALARM',
+  'ACTION:DISPLAY',
+  'DESCRIPTION:'+TITRE,
+  'TRIGGER:PT0M',
+  'END:VALARM',
+  'END:VEVENT',
+  'END:VCALENDAR'
+ );
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([lignes.join('\r\n')],{type:'text/calendar'}));
- a.download='rappel-revision.ics';document.body.appendChild(a);a.click();a.remove();
- toastTheme('Rappel ajouté au téléchargement.','ok');
+ a.download='rappel-revision.ics';
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
 };
 
 const equiperRappel=()=>{
@@ -2174,13 +2163,32 @@ equiperRappel();
 new MutationObserver(equiperRappel).observe(document.getElementById('m')||document.body,{childList:true,subtree:true});
 })();
 </script>
-<style>
-#rappelDateWrap,#rappelDate{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none}
-#m .bento>.c{background:linear-gradient(160deg,color-mix(in srgb,var(--primary) 7%,var(--surface)),var(--surface) 62%)}
-#m .bento>.c.e{background:linear-gradient(160deg,color-mix(in srgb,var(--warning) 11%,var(--surface)),var(--surface) 65%)}
-#m .bento>.stat-grid .stat:first-child{background:linear-gradient(160deg,color-mix(in srgb,var(--primary) 10%,var(--surface)),var(--surface) 70%)}
-#m .bento>.stat-grid .stat:last-child{background:linear-gradient(160deg,color-mix(in srgb,var(--success) 10%,var(--surface)),var(--surface) 70%)}
-#m .bento>.c:has(.cal-semaine){background:linear-gradient(160deg,color-mix(in srgb,var(--success) 7%,var(--surface)),var(--surface) 65%)}
+ <style>
+#rappelDateWrap,
+#rappelDate{
+ display:block;
+ width:100%;
+ max-width:100%;
+ min-width:0;
+ box-sizing:border-box;
+ -webkit-appearance:none;
+ appearance:none;
+}
+#m .bento>.c{
+ background:linear-gradient(160deg,color-mix(in srgb,var(--primary) 7%,var(--surface)),var(--surface) 62%);
+}
+#m .bento>.c.e{
+ background:linear-gradient(160deg,color-mix(in srgb,var(--warning) 11%,var(--surface)),var(--surface) 65%);
+}
+#m .bento>.stat-grid .stat:first-child{
+ background:linear-gradient(160deg,color-mix(in srgb,var(--primary) 10%,var(--surface)),var(--surface) 70%);
+}
+#m .bento>.stat-grid .stat:last-child{
+ background:linear-gradient(160deg,color-mix(in srgb,var(--success) 10%,var(--surface)),var(--surface) 70%);
+}
+#m .bento>.c:has(.cal-semaine){
+ background:linear-gradient(160deg,color-mix(in srgb,var(--success) 7%,var(--surface)),var(--surface) 65%);
+}
 </style>
 <script>
 (()=>{
@@ -2195,15 +2203,39 @@ corrigerConfirmez();
 new MutationObserver(corrigerConfirmez).observe(document.getElementById('m')||document.body,{childList:true,subtree:true});
 })();
 </script>
-<style>
-#m .hero-cours{box-shadow:var(--shadow);border:1px solid color-mix(in srgb,var(--primary) 28%,var(--line))}
-#m .etapes span{border:1px solid var(--line)}
-#m .etapes span.actif{border-color:var(--primary);box-shadow:0 4px 14px color-mix(in srgb,var(--primary) 25%,transparent)}
-#m .zone{background:linear-gradient(160deg,color-mix(in srgb,var(--primary) 11%,var(--surface)),var(--surface-soft) 72%)}
-#m .c:has(#rechercheBibli),#m .c:has(#filtreBibli){background:linear-gradient(160deg,color-mix(in srgb,var(--b1) 9%,var(--surface)),var(--surface) 65%);border-top:4px solid var(--b1)}
-#m details.c:has(>summary):not(.menu):not(.notion){background:linear-gradient(160deg,color-mix(in srgb,var(--success) 8%,var(--surface)),var(--surface) 68%);border-left:4px solid var(--success)}
-#m #listeBibli .course-card{border-color:color-mix(in srgb,var(--k,var(--primary)) 28%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--k,var(--primary)) 16%,var(--surface)),var(--surface) 66%)}
-#m #historiqueImports{background:linear-gradient(160deg,color-mix(in srgb,var(--warning) 8%,var(--surface)),var(--surface) 70%);border-radius:14px;padding:10px 12px}
+ <style>
+#m .hero-cours{
+ box-shadow:var(--shadow);
+ border:1px solid color-mix(in srgb,var(--primary) 28%,var(--line));
+}
+#m .etapes span{
+ border:1px solid var(--line);
+}
+#m .etapes span.actif{
+ border-color:var(--primary);
+ box-shadow:0 4px 14px color-mix(in srgb,var(--primary) 25%,transparent);
+}
+#m .zone{
+ background:linear-gradient(160deg,color-mix(in srgb,var(--primary) 11%,var(--surface)),var(--surface-soft) 72%);
+}
+#m .c:has(#rechercheBibli),
+#m .c:has(#filtreBibli){
+ background:linear-gradient(160deg,color-mix(in srgb,var(--b1) 9%,var(--surface)),var(--surface) 65%);
+ border-top:4px solid var(--b1);
+}
+#m details.c:has(>summary):not(.menu):not(.notion){
+ background:linear-gradient(160deg,color-mix(in srgb,var(--success) 8%,var(--surface)),var(--surface) 68%);
+ border-left:4px solid var(--success);
+}
+#m #listeBibli .course-card{
+ border-color:color-mix(in srgb,var(--k,var(--primary)) 28%,var(--line));
+ background:linear-gradient(160deg,color-mix(in srgb,var(--k,var(--primary)) 16%,var(--surface)),var(--surface) 66%);
+}
+#m #historiqueImports{
+ background:linear-gradient(160deg,color-mix(in srgb,var(--warning) 8%,var(--surface)),var(--surface) 70%);
+ border-radius:14px;
+ padding:10px 12px;
+}
 </style>
 </body>
 </html>
