@@ -151,27 +151,19 @@ if (!motDePasseValide(b.nouveau)) return res.status(400).json({ erreur: 'Mot de 
     }
 
    if (b.action === 'supprimer_utilisateur') {
-  if (!admin) return res.status(403).json({ erreur: 'Réservé à l’administrateur' });
-  const cible = String(b.cible || '').trim().toLowerCase();
-  if (!cible || cible === adminUser || cible === pseudo) {
-    return res.status(400).json({ erreur: 'Suppression impossible sur ce compte' });
-  }
-  const u = (await base('suivi?select=prenom,data&prenom=eq.' + encodeURIComponent(cible)))?.[0];
-  if (!u) return res.status(404).json({ erreur: 'Utilisateur introuvable' });
-  if (Boolean(u.data?.admin)) {
-    return res.status(400).json({ erreur: 'Impossible de supprimer un compte administrateur' });
-  }
-  await base('suivi?prenom=eq.' + encodeURIComponent(cible), 'DELETE');
-  return res.json({ ok: true });
-}
-  const u = (await base('suivi?select=prenom,data&prenom=eq.' + encodeURIComponent(cible)))?.[0];
-  if (!u) return res.status(404).json({ erreur: 'Utilisateur introuvable' });
-  if (Boolean(u.data?.admin)) {
-    return res.status(400).json({ erreur: 'Impossible de supprimer un compte administrateur' });
-  }
-  await base('suivi?prenom=eq.' + encodeURIComponent(cible), 'DELETE');
-  return res.json({ ok: true });
-}
+      if (!admin) return res.status(403).json({ erreur: 'Réservé à l’administrateur' });
+      const cible = String(b.cible || '').trim().toLowerCase();
+      if (!cible || cible === adminUser || cible === pseudo) {
+        return res.status(400).json({ erreur: 'Suppression impossible sur ce compte' });
+      }
+      const u = (await base('suivi?select=prenom,data&prenom=eq.' + encodeURIComponent(cible)))?.[0];
+      if (!u) return res.status(404).json({ erreur: 'Utilisateur introuvable' });
+      if (Boolean(u.data?.admin) || u.prenom === adminUser) {
+        return res.status(400).json({ erreur: 'Impossible de supprimer un compte administrateur' });
+      }
+      await base('suivi?prenom=eq.' + encodeURIComponent(cible), 'DELETE');
+      return res.json({ ok: true });
+    }
 
     let out = { ok: true };
     if (b.action === 'charger') {
