@@ -171,7 +171,13 @@ module.exports = async (req, res) => {
       await base('suivi?prenom=eq.' + encodeURIComponent(cible), 'DELETE');
       return res.json({ ok: true });
     }
-
+     if (b.action === 'supprimer_mon_compte') {
+      if (admin || comptesProteges.has(pseudo)) {
+        return res.status(403).json({ erreur: 'Un compte administrateur ne peut pas se supprimer lui-même' });
+      }
+      await base(qui, 'DELETE');
+      return res.json({ ok: true });
+    }
     let out = { ok: true };
     if (b.action === 'charger') {
       const cours = (await base('cours?select=*&order=sous_bloc,cree&limit=1000')).filter(c => visible(c, pseudo));
