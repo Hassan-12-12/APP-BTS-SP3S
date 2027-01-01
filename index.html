@@ -911,20 +911,7 @@ window.enregistrerFiche=async b=>{
  b.disabled=true;b.textContent='Enregistrement…';
  try{
   const id=br.id;
-  if(!admin){
-   sauverPersoFiche(id,{titre:br.titre,bloc:br.bloc,fiche:br.fiche});
-   fiche(C.findIndex(c=>c.id===id));
-   return;
-  }
-  const ancienne=C.find(c=>c.id===id).fiche;
-  await api('modifier_cours',{id,titre:br.titre,sous_bloc:br.bloc,fiche:br.fiche});
-  await charger();
-  const neuve=C.find(c=>c.id===id);
-  [['qcm',S.q,'q:'],['notions',S.f,'f:']].forEach(([cle,suivi,p])=>{
-   if(JSON.stringify(ancienne[cle])===JSON.stringify(neuve.fiche[cle]))return;
-   (ancienne[cle]||[]).forEach((x,n)=>{delete suivi[id+'-'+n];delete S.rev[p+id+'-'+n]});
-  });
-  sync();
+  sauverPersoFiche(id,{titre:br.titre,bloc:br.bloc,fiche:br.fiche});
   fiche(C.findIndex(c=>c.id===id));
  }catch(e){alert(e.message);b.disabled=false;b.textContent='Enregistrer les modifications'}
 };
