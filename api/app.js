@@ -100,14 +100,21 @@ if (!motDePasseValide(b.nouveau)) return res.status(400).json({ erreur: 'Mot de 
       return res.status(403).json({ erreur: 'Compte suspendu, contacte l’administrateur' });
     }
 
-    if (b.action === 'changer_mdp' || b.action === 'reinit_mdp') {
+  if (b.action === 'changer_mdp' || b.action === 'reinit_mdp') {
       const reinit = b.action === 'reinit_mdp';
       if (reinit && !admin) return res.status(403).json({ erreur: 'Réservé à l’administrateur' });
       const cible = reinit ? String(b.cible || '').trim().toLowerCase() : pseudo;
       const filtre = 'suivi?prenom=eq.' + encodeURIComponent(cible);
-      if (String(b.nouveau || '').length < 4) return res.status(400).json({ erreur: '4 caractères minimum' });
+      const nouveau = String(b.nouveau || '');
+      if (reinit ? nouveau.length < 4 : !motDePasseValide(nouveau)) {
+        return res.status(400).json({
+          erreur: reinit
+            ? '4 caractères minimum'
+            : 'Mot de passe : 8 caractères minimum, avec majuscule, lettre, chiffre et symbole.'
+        });
+      }
       if (!(await base(filtre)).length) return res.status(404).json({ erreur: 'Identifiant introuvable' });
-      await base(filtre, 'PATCH', { mdp: hash(b.nouveau) });
+      await base(filtre, 'PATCH', { mdp: hash(nouveau) });
       return res.json({ ok: true });
     }
 
