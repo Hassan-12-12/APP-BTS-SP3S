@@ -2203,5 +2203,39 @@ corrigerConfirmez();
 new MutationObserver(corrigerConfirmez).observe(document.getElementById('m')||document.body,{childList:true,subtree:true});
 })();
 </script>
+ <style>
+#m .hero-cours{
+ box-shadow:var(--shadow);
+ border:1px solid color-mix(in srgb,var(--primary) 28%,var(--line));
+}
+#m .etapes span{
+ border:1px solid var(--line);
+}
+#m .etapes span.actif{
+ border-color:var(--primary);
+ box-shadow:0 4px 14px color-mix(in srgb,var(--primary) 25%,transparent);
+}
+#m .zone{
+ background:linear-gradient(160deg,color-mix(in srgb,var(--primary) 11%,var(--surface)),var(--surface-soft) 72%);
+}
+#m .c:has(#rechercheBibli),
+#m .c:has(#filtreBibli){
+ background:linear-gradient(160deg,color-mix(in srgb,var(--b1) 9%,var(--surface)),var(--surface) 65%);
+ border-top:4px solid var(--b1);
+}
+#m details.c:has(>summary):not(.menu):not(.notion){
+ background:linear-gradient(160deg,color-mix(in srgb,var(--success) 8%,var(--surface)),var(--surface) 68%);
+ border-left:4px solid var(--success);
+}
+#m #listeBibli .course-card{
+ border-color:color-mix(in srgb,var(--k,var(--primary)) 28%,var(--line));
+ background:linear-gradient(160deg,color-mix(in srgb,var(--k,var(--primary)) 16%,var(--surface)),var(--surface) 66%);
+}
+#m #historiqueImports{
+ background:linear-gradient(160deg,color-mix(in srgb,var(--warning) 8%,var(--surface)),var(--surface) 70%);
+ border-radius:14px;
+ padding:10px 12px;
+}
+</style>
 </body>
 </html>
