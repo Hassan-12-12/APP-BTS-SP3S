@@ -1878,5 +1878,128 @@ enhanceView=()=>{
 if(document.querySelector('#m .ring')&&typeof accueil==='function')accueil();
 })();
 </script>
+ <style>
+body:not(.connecte) .theme{display:none!important}
+#m .topline [onclick*="changerProfil"]{display:none!important}
+.hero-cas{margin-bottom:14px}
+#blocPhotoProfil{margin-top:14px!important}
+.cal-semaine{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:10px 0 12px}
+.cal-jour{border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;background:var(--surface-soft);display:flex;flex-direction:column;gap:2px}
+.cal-jour.ok-jour{background:var(--success-bg);border-color:var(--success);color:var(--success)}
+.cal-jour small{font-size:.7rem;color:var(--muted)}
+.cal-jour strong{font-size:.82rem}
+.cal-jour span{font-size:.72rem;font-weight:700}
+.cal-voile{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:18px;background:rgba(10,12,24,.68);backdrop-filter:blur(5px)}
+.cal-carte{width:min(100%,540px);max-height:86vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:var(--shadow)}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+</style>
+<script>
+(()=>{
+const JOURS_FR=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+const cleDate=d=>d.toLocaleDateString('sv');
+const minDuJour=d=>{
+ const mins=window.S?.min||{};
+ return Number(mins[cleDate(d)]||0);
+};
+
+const debutSemaine=(offsetSemaines=0)=>{
+ const now=new Date();
+ const diffLun=(now.getDay()+6)%7;
+ const lun=new Date(now.getFullYear(),now.getMonth(),now.getDate()-diffLun+offsetSemaines*7);
+ lun.setHours(0,0,0,0);
+ return lun;
+};
+
+const rendreGrilleSemaine=(offsetSemaines=0)=>{
+ const lun=debutSemaine(offsetSemaines);
+ return Array.from({length:7},(_,i)=>{
+  const d=new Date(lun);
+  d.setDate(lun.getDate()+i);
+  const v=minDuJour(d);
+  const ok=v>0;
+  return `<div class="cal-jour ${ok?'ok-jour':''}" title="${d.toLocaleDateString('fr-FR')} : ${v} min">
+   <small>${JOURS_FR[d.getDay()]}</small>
+   <strong>${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}</strong>
+   <span>${ok?v+' min':'—'}</span>
+  </div>`;
+ }).join('');
+};
+
+let decalageModale=0;
+const dessinerModaleCalendrier=()=>{
+ const carte=document.getElementById('calModaleCarte');
+ if(!carte)return;
+ const lun=debutSemaine(decalageModale);
+ const dim=new Date(lun);dim.setDate(lun.getDate()+6);
+ const total=Array.from({length:7},(_,i)=>{const d=new Date(lun);d.setDate(lun.getDate()+i);return minDuJour(d)}).reduce((a,b)=>a+b,0);
+ carte.innerHTML=`
+  <div class="cal-nav">
+   <button type="button" id="calPrev">← Semaine préc.</button>
+   <strong>${lun.toLocaleDateString('fr-FR',{day:'2-digit',month:'short'})} – ${dim.toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'})}</strong>
+   <button type="button" id="calNext" ${decalageModale>=0?'disabled':''}>Suiv. →</button>
+  </div>
+  <p class="small" style="margin:0 0 8px">Total de la semaine : <strong>${total} min</strong> · Vert = révisé</p>
+  <div class="cal-semaine">${rendreGrilleSemaine(decalageModale)}</div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+   ${decalageModale!==0?'<button type="button" id="calToday">Semaine actuelle</button>':''}
+   <button type="button" class="p" id="calClose">Fermer</button>
+  </div>`;
+ carte.querySelector('#calPrev').onclick=()=>{decalageModale--;dessinerModaleCalendrier()};
+ const next=carte.querySelector('#calNext');
+ if(next)next.onclick=()=>{if(decalageModale<0){decalageModale++;dessinerModaleCalendrier()}};
+ const today=carte.querySelector('#calToday');
+ if(today)today.onclick=()=>{decalageModale=0;dessinerModaleCalendrier()};
+ carte.querySelector('#calClose').onclick=()=>document.getElementById('calModaleVoile')?.remove();
+};
+
+window.ouvrirCalendrierRevision=()=>{
+ decalageModale=0;
+ document.getElementById('calModaleVoile')?.remove();
+ const v=document.createElement('div');
+ v.id='calModaleVoile';
+ v.className='cal-voile';
+ v.innerHTML='<div class="cal-carte" id="calModaleCarte" role="dialog" aria-modal="true" aria-label="Calendrier de révision"></div>';
+ document.body.appendChild(v);
+ v.addEventListener('click',e=>{if(e.target===v)v.remove()});
+ dessinerModaleCalendrier();
+};
+
+const transformerBloc7Jours=()=>{
+ const headings=[...document.querySelectorAll('#m .bento .c h3')];
+ const h3=headings.find(el=>/7 derniers jours/i.test(el.textContent||''));
+ if(!h3)return;
+ const carte=h3.closest('.c');
+ if(!carte||carte.dataset.calOk==='1')return;
+ carte.dataset.calOk='1';
+ carte.innerHTML=`
+  <div class="topline">
+   <h3 style="margin:0">Suivi de la semaine</h3>
+   <button type="button" class="quiet" onclick="ouvrirCalendrierRevision()">Calendrier</button>
+  </div>
+  <div class="cal-semaine">${rendreGrilleSemaine(0)}</div>
+  <p class="small" style="margin:0">En vert : jours révisés. Clique sur <strong>Calendrier</strong> pour voir les semaines précédentes.</p>`;
+};
+
+const nettoyerAccueil=()=>{
+ document.querySelectorAll('#m .topline [onclick*="changerProfil"]').forEach(b=>b.remove());
+ const hero=document.querySelector('#m .hero-cas');
+ const photo=document.getElementById('blocPhotoProfil');
+ if(hero&&photo&&photo.previousElementSibling!==hero){
+  hero.after(photo);
+ }
+ transformerBloc7Jours();
+};
+
+const vueCal=window.enhanceView;
+if(typeof vueCal==='function'){
+ window.enhanceView=()=>{
+  vueCal();
+  nettoyerAccueil();
+ };
+}
+nettoyerAccueil();
+new MutationObserver(nettoyerAccueil).observe(document.getElementById('m')||document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
