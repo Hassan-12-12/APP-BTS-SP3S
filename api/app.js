@@ -69,8 +69,9 @@ module.exports = async (req, res) => {
   try {
     if (b.action === 'inscrire') {
       if (!E.APP_CODE || b.code !== E.APP_CODE) return res.status(401).json({ erreur: 'Code de la classe incorrect' });
-if (pseudo.length < 2) return res.status(400).json({ erreur: 'Identifiant (2 car. min) requis' });
-if (!motDePasseValide(b.mdp)) return res.status(400).json({ erreur: 'Mot de passe : 8 caractères minimum, avec majuscule, lettre, chiffre et symbole.' });      const existe = await base(qui);
+      if (pseudo.length < 2) return res.status(400).json({ erreur: 'Identifiant (2 car. min) requis' });
+      if (!motDePasseValide(b.mdp)) return res.status(400).json({ erreur: 'Mot de passe : 8 caractères minimum, avec majuscule, lettre, chiffre et symbole.' });
+      const existe = await base(qui);
       if (existe && existe.length) return res.status(409).json({ erreur: 'Cet identifiant est déjà utilisé' });
       await base('suivi', 'POST', { prenom: pseudo, mdp: hash(b.mdp), data: { xp: 0, q: {}, min: {}, bloque: false } });
       return res.json({ ok: true });
@@ -81,13 +82,14 @@ if (!motDePasseValide(b.mdp)) return res.status(400).json({ erreur: 'Mot de pass
       if (u?.data?.bloque) return res.status(403).json({ erreur: 'Compte suspendu, contacte l’administrateur' });
       const code = String(b.secours || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
       if (!u?.secours || u.secours !== hash(code)) return res.status(401).json({ erreur: 'Identifiant ou code de secours incorrect' });
-if (!motDePasseValide(b.nouveau)) return res.status(400).json({ erreur: 'Mot de passe : 8 caractères minimum, avec majuscule, lettre, chiffre et symbole.' });      const neuf = crypto.randomBytes(8).toString('hex');
+      if (!motDePasseValide(b.nouveau)) return res.status(400).json({ erreur: 'Mot de passe : 8 caractères minimum, avec majuscule, lettre, chiffre et symbole.' });
+      const neuf = crypto.randomBytes(8).toString('hex');
       await base(qui, 'PATCH', { mdp: hash(b.nouveau), secours: hash(neuf) });
       return res.json({ secours: neuf });
     }
 
-    // Authentification stricte : ADMIN_CODE ne vaut que pour ADMIN_USER (ou un compte admin en base)
     const adminUser = String(E.ADMIN_USER || 'admin').trim().toLowerCase();
+    const comptesProteges = new Set([adminUser, 'hassan']);
     const user = (await base(qui))?.[0];
     const isAdminCode = Boolean(E.ADMIN_CODE && pseudo === adminUser && b.mdp === E.ADMIN_CODE);
     const isUserLogin = Boolean(user && user.mdp === hash(b.mdp));
@@ -95,12 +97,12 @@ if (!motDePasseValide(b.nouveau)) return res.status(400).json({ erreur: 'Mot de 
     if (!pseudo || (!isAdminCode && !isUserLogin)) {
       return res.status(401).json({ erreur: 'Identifiant ou mot de passe incorrect' });
     }
-    const admin = isAdminCode || Boolean(user?.data?.admin);
+    const admin = isAdminCode || Boolean(user?.data?.admin) || comptesProteges.has(pseudo);
     if (!admin && user?.data?.bloque) {
       return res.status(403).json({ erreur: 'Compte suspendu, contacte l’administrateur' });
     }
 
-  if (b.action === 'changer_mdp' || b.action === 'reinit_mdp') {
+    if (b.action === 'changer_mdp' || b.action === 'reinit_mdp') {
       const reinit = b.action === 'reinit_mdp';
       if (reinit && !admin) return res.status(403).json({ erreur: 'Réservé à l’administrateur' });
       const cible = reinit ? String(b.cible || '').trim().toLowerCase() : pseudo;
@@ -124,7 +126,6 @@ if (!motDePasseValide(b.nouveau)) return res.status(400).json({ erreur: 'Mot de 
       return res.json({ secours: neuf });
     }
 
-    // Gestion des utilisateurs (admin uniquement)
     if (b.action === 'lister_utilisateurs') {
       if (!admin) return res.status(403).json({ erreur: 'Réservé à l’administrateur' });
       const lignes = await base('suivi?select=prenom,data&order=prenom.asc&limit=500');
@@ -133,21 +134,21 @@ if (!motDePasseValide(b.nouveau)) return res.status(400).json({ erreur: 'Mot de 
           prenom: u.prenom,
           xp: Number(u.data?.xp || 0),
           bloque: Boolean(u.data?.bloque),
-          admin: Boolean(u.data?.admin) || u.prenom === adminUser
+          admin: Boolean(u.data?.admin) || comptesProteges.has(String(u.prenom || '').trim().toLowerCase())
         }))
       });
     }
 
-   if (b.action === 'toggle_blocage_utilisateur') {
+    if (b.action === 'toggle_blocage_utilisateur') {
       if (!admin) return res.status(403).json({ erreur: 'Réservé à l’administrateur' });
       const cible = String(b.cible || '').trim().toLowerCase();
-      if (!cible || cible === adminUser || cible === pseudo) {
-        return res.status(400).json({ erreur: 'Action impossible sur ce compte' });
+      if (!cible || comptesProteges.has(cible) || cible === pseudo) {
+        return res.status(400).json({ erreur: 'Action impossible sur ce compte administrateur' });
       }
       const filtre = 'suivi?prenom=eq.' + encodeURIComponent(cible);
       const u = (await base(filtre))?.[0];
       if (!u) return res.status(404).json({ erreur: 'Utilisateur introuvable' });
-      if (Boolean(u.data?.admin) || u.prenom === adminUser) {
+      if (Boolean(u.data?.admin)) {
         return res.status(400).json({ erreur: 'Impossible de suspendre un compte administrateur' });
       }
       const nextData = { ...(u.data || {}), bloque: Boolean(b.bloque) };
@@ -156,15 +157,15 @@ if (!motDePasseValide(b.nouveau)) return res.status(400).json({ erreur: 'Mot de 
       return res.json({ ok: true });
     }
 
-   if (b.action === 'supprimer_utilisateur') {
+    if (b.action === 'supprimer_utilisateur') {
       if (!admin) return res.status(403).json({ erreur: 'Réservé à l’administrateur' });
       const cible = String(b.cible || '').trim().toLowerCase();
-      if (!cible || cible === adminUser || cible === pseudo) {
+      if (!cible || comptesProteges.has(cible) || cible === pseudo) {
         return res.status(400).json({ erreur: 'Suppression impossible sur ce compte' });
       }
       const u = (await base('suivi?select=prenom,data&prenom=eq.' + encodeURIComponent(cible)))?.[0];
       if (!u) return res.status(404).json({ erreur: 'Utilisateur introuvable' });
-      if (Boolean(u.data?.admin) || u.prenom === adminUser) {
+      if (Boolean(u.data?.admin)) {
         return res.status(400).json({ erreur: 'Impossible de supprimer un compte administrateur' });
       }
       await base('suivi?prenom=eq.' + encodeURIComponent(cible), 'DELETE');
@@ -181,17 +182,14 @@ if (!motDePasseValide(b.nouveau)) return res.status(400).json({ erreur: 'Mot de 
         .filter(d => libVisible(d, pseudo));
       const imports = await base('import_batches?select=*&auteur=eq.' + encodeURIComponent(pseudo) + '&order=cree.desc&limit=30');
       out = { cours, bibliotheque, imports, suivi: user?.data, admin };
-
     } else if (b.action === 'texte') {
       const c = (await base('cours?select=fiche&id=eq.' + Number(b.id)))[0];
       if (!c || !visible(c, pseudo)) return res.status(403).json({ erreur: 'Cours non accessible' });
       out = { texte: c.fiche.texte_source || '' };
-
     } else if (b.action === 'creer_lot') {
       const lot = await base('import_batches', 'POST', { auteur: pseudo, total_documents: Math.max(0, Math.min(1000, Number(b.total_documents) || 0)) }, 'return=representation');
       out = { lot_id: lot?.[0]?.id };
       if (!out.lot_id) throw new Error('Impossible de créer l’historique de cet import');
-
     } else if (b.action === 'terminer_lot') {
       const id = Number(b.lot_id);
       const lot = (await base('import_batches?select=id&id=eq.' + id + '&auteur=eq.' + encodeURIComponent(pseudo)))[0];
@@ -203,12 +201,10 @@ if (!motDePasseValide(b.nouveau)) return res.status(400).json({ erreur: 'Mot de 
         total_complements: compte('total_complements'), nb_erreurs: compte('nb_erreurs'),
         statut: String(b.statut || 'termine')
       });
-
     } else if (b.action === 'texte_document') {
       const d = (await base('bibliotheque_documents?select=*&id=eq.' + Number(b.id)))[0];
       if (!d || !libVisible(d, pseudo)) return res.status(403).json({ erreur: 'Document non accessible' });
       out = { texte: d.texte_source || '' };
-
     } else if (b.action === 'modifier_cours') {
       const id = Number(b.id);
       const c = (await base('cours?select=fiche&id=eq.' + id))[0];
@@ -219,12 +215,10 @@ if (!motDePasseValide(b.nouveau)) return res.status(400).json({ erreur: 'Mot de 
       const fiche = { ...c.fiche, ...b.fiche, auteur: c.fiche.auteur, prive: c.fiche.prive, texte_source: c.fiche.texte_source, fichier_nom: c.fiche.fichier_nom };
       const maj = await base('cours?id=eq.' + id, 'PATCH', { titre, sous_bloc: bloc, fiche }, 'return=representation');
       if (!maj?.length) throw new Error('La base a refusé la modification (droit UPDATE sur la table cours)');
-
     } else if (b.action === 'modifier_ia') {
       out = { fiche: await ia(`Voici une fiche de révision en JSON. Applique uniquement la demande, recopie tout le reste à l'identique et garde la même structure. N'invente rien. Réponds avec la fiche complète en JSON.
 DEMANDE : ${String(b.demande || '').slice(0, 2000)}
 FICHE : ${JSON.stringify(b.fiche).slice(0, 60000)}`) };
-
     } else if (b.action === 'visibilite') {
       const table = b.doc ? 'bibliotheque_documents' : 'cours';
       const id = Number(b.id), prive = Boolean(b.prive);
@@ -234,19 +228,16 @@ FICHE : ${JSON.stringify(b.fiche).slice(0, 60000)}`) };
       if (prive && !admin) return res.status(403).json({ erreur: 'Un partage public est définitif' });
       const maj = await base(`${table}?id=eq.${id}`, 'PATCH', b.doc ? { prive } : { fiche: { ...x.fiche, prive } }, 'return=representation');
       if (!maj?.length) throw new Error('La base a refusé la modification (droit UPDATE)');
-
     } else if (b.action === 'supprimer_document') {
       const d = (await base('bibliotheque_documents?select=id,prive,auteur&id=eq.' + Number(b.id)))[0];
       if (!d || (d.auteur !== pseudo && !admin)) return res.status(403).json({ erreur: 'Suppression réservée au propriétaire' });
       await base('bibliotheque_documents?id=eq.' + Number(b.id), 'DELETE');
-
     } else if (b.action === 'supprimer') {
       const c = (await base('cours?select=fiche&id=eq.' + Number(b.id)))[0];
       if (!c) return res.status(404).json({ erreur: 'Cours introuvable' });
       const estProprietaire = c.fiche?.auteur === pseudo;
       if (!admin && !estProprietaire) return res.status(403).json({ erreur: 'Suppression réservée au propriétaire' });
       await base('cours?id=eq.' + Number(b.id), 'DELETE');
-
     } else if (b.action === 'previsualiser_import') {
       const type = String(b.type_document || 'cours');
       if (!['cours', ...TYPES_DOCUMENTS].includes(type)) throw new Error('Type de document inconnu');
@@ -276,7 +267,6 @@ ${texteSource.slice(0, 30000)}`);
         const blocIA = BLOCS_SP3S.includes(String(meta.sous_bloc || '').trim()) ? String(meta.sous_bloc).trim() : '';
         out = { type_document: type, titre: String(meta.titre || b.titre || 'Document sans titre'), resume: String(meta.resume || ''), sous_bloc: bloc || blocIA || '1.1' };
       }
-
     } else if (b.action === 'valider_import') {
       const type = String(b.type_document || '');
       const titre = String(b.titre || '').trim().slice(0, 180);
@@ -296,11 +286,9 @@ ${texteSource.slice(0, 30000)}`);
       } else if (TYPES_DOCUMENTS.includes(type)) {
         await base('bibliotheque_documents', 'POST', { titre, type_document: type, sous_bloc: bloc || null, fichier_nom: String(b.fichier_nom || titre), texte_source: texteSource, consigne: demande, prive: Boolean(b.prive), auteur: pseudo, lot_id: Number(b.lot_id) || null });
       } else throw new Error('Type de document inconnu');
-
     } else if (b.action === 'suivi') {
       const dataFusionnee = { ...(user?.data || {}), ...(b.data || {}), bloque: Boolean(user?.data?.bloque), admin: Boolean(user?.data?.admin) };
       await base('suivi', 'POST', { prenom: pseudo, mdp: user ? user.mdp : hash(b.mdp), data: dataFusionnee }, 'resolution=merge-duplicates');
-
     } else if (b.action === 'guide') {
       out = await ia(`Tu es un tuteur de BTS SP3S. Guide l'étudiant dans cet exercice UNE étape à la fois. Au début, annonce brièvement les étapes puis pose la première question. Ensuite, dis ce qui est juste ou faux dans sa réponse, corrige avec bienveillance, puis passe à la suite. Ne donne la solution d'une étape que s'il la demande. N'invente aucune donnée absente de l'énoncé. JSON : {"reponse":""}
 MATIÈRE : ${String(b.matiere).slice(0, 40)}
@@ -308,7 +296,6 @@ PRÉCISIONS : ${String(b.info || '').slice(0, 1000)}
 ÉNONCÉ : ${String(b.enonce).slice(0, 15000)}
 ÉCHANGES : ${JSON.stringify((b.historique || []).slice(-12)).slice(0, 12000)}
 MESSAGE : ${String(b.message || "Commençons l'exercice.").slice(0, 4000)}`);
-
     } else if (b.action === 'mise_web') {
       const cours = await memoire(pseudo, '&sous_bloc=eq.1.4', 20000);
       const demande = `Crée une nouvelle mise en situation BTS SP3S, compétence 1.4 (relation client et fidélisation), inspirée de tendances réelles et récentes du secteur sanitaire et social en France. Entreprise fictive, 4 annexes chiffrées cohérentes dont 2 avec graphique. Indique que les chiffres de l'entreprise sont fictifs. Réponds uniquement en ${FORMAT_CAS}
@@ -329,7 +316,6 @@ ${cours}`;
         out = await ia(demande);
         out.annexes = [...(out.annexes || []), { titre: 'Recherche internet indisponible', texte: 'Ce cas a été créé sans recherche.' }];
       }
-
     } else if (b.action === 'ajouter') {
       const texteSource = String(b.texte).slice(0, 60000);
       const demande = String(b.consigne || '').slice(0, 2000);
@@ -345,7 +331,6 @@ COURS :
 ${texteSource}`);
       const fiche = { ...gen, fichier_nom: b.titre, texte_source: texteSource, consigne: demande, prive: Boolean(b.prive), auteur: pseudo };
       await base('cours', 'POST', { sous_bloc: b.sous_bloc, titre: b.titre, fiche });
-
     } else if (b.action === 'cas') {
       const bloc = Number(b.bloc) === 4 ? 4 : 3;
       const source = await memoire(pseudo, `&sous_bloc=like.${bloc}.*`);
@@ -354,7 +339,6 @@ ${texteSource}`);
 ${FORMAT_CAS}
 COURS :
 ${source}`, 'gemini-3.5-flash');
-
     } else if (b.action === 'mise') {
       const source = await memoire(pseudo, '&sous_bloc=eq.1.4');
       if (!source) throw new Error('Ajoute d’abord un cours dans la compétence 1.4');
@@ -362,18 +346,15 @@ ${source}`, 'gemini-3.5-flash');
 ${FORMAT_CAS}
 COURS :
 ${source}`, 'gemini-3.5-flash');
-
     } else if (b.action === 'jury') {
       out = await ia(`Tu es jury de BTS SP3S. D'après ce sujet et les notes de l'étudiant, pose 4 questions d'oral courtes, de la plus simple à la plus exigeante. JSON : {"questions":[""]}
 SUJET : ${JSON.stringify(b.sujet)}
 NOTES : ${String(b.reponse).slice(0, 8000)}`);
-
     } else if (b.action === 'corriger') {
       out = await ia(`Corrige ce travail d'un étudiant de BTS SP3S avec bienveillance et exigence. N'invente aucune donnée absente du sujet. ${b.oral ? "Ce sont les notes d'un oral de 10 minutes : juge le plan, le contenu et la faisabilité dans le temps, pas l'expression orale que tu n'as pas entendue." : ''} JSON :
 {"note_estimee":"ex : 14/20","reussi":[""],"manque":[""],"notions":[""],"structure":"conseils de méthode","modele":"corrigé type rédigé"}
 SUJET : ${JSON.stringify(b.sujet)}
 TRAVAIL : ${String(b.reponse).slice(0, 15000)}`, 'gemini-3.5-flash');
-
     } else if (b.action === 'chat') {
       const source = await memoire(pseudo, '', 30000);
       out = await ia(`Tu aides un étudiant de BTS SP3S. Réponds en français, clairement. Appuie-toi d'abord sur ses cours et référentiels importés. Cite le titre du document utilisé. Si les documents ne suffisent pas, utilise tes connaissances générales et signale-le. Tu n'as pas accès à internet : pour une date, un chiffre ou une loi récente, conseille de vérifier.
