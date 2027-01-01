@@ -2029,5 +2029,139 @@ new MutationObserver(nettoyerAccueil).observe(document.getElementById('m')||docu
  background:rgba(20,16,43,.22);
 }
 </style>
+ <script>
+(()=>{
+const TITRE='C’est l’heure de réviser !';
+const CLE_RAPPEL='rappel';
+
+const lireRappel=()=>{
+ let s={h:'18:00',jours:'tous',date:''};
+ try{s={...s,...(JSON.parse(localStorage.getItem(CLE_RAPPEL))||{})}}catch(e){}
+ if(!s.date){
+  const d=new Date();
+  s.date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ }
+ return s;
+};
+
+const formaterICS=d=>
+ d.getFullYear()+
+ String(d.getMonth()+1).padStart(2,'0')+
+ String(d.getDate()).padStart(2,'0')+'T'+
+ String(d.getHours()).padStart(2,'0')+
+ String(d.getMinutes()).padStart(2,'0')+'00';
+
+const calculerRappel=()=>{
+ const h=document.getElementById('rappelHeure')?.value;
+ if(!h){
+  if(typeof modaleTheme==='function')modaleTheme('Choisis une heure.',false);
+  else alert('Choisis une heure.');
+  return null;
+ }
+ const mode=document.getElementById('rappelJours')?.value||'tous';
+ const dateStr=document.getElementById('rappelDate')?.value||'';
+ const [hh,mm]=h.split(':').map(Number);
+
+ try{localStorage.setItem(CLE_RAPPEL,JSON.stringify({h,jours:mode,date:dateStr}))}catch(e){}
+
+ if(mode==='ponctuel'){
+  if(!dateStr){
+   if(typeof modaleTheme==='function')modaleTheme('Choisis un jour précis.',false);
+   else alert('Choisis un jour précis.');
+   return null;
+  }
+  const [y,m,j]=dateStr.split('-').map(Number);
+  const debut=new Date(y,m-1,j,hh,mm,0,0);
+  const fin=new Date(debut.getTime()+36e5);
+  return{debut:formaterICS(debut),fin:formaterICS(fin),regle:''};
+ }
+
+ const d=new Date();
+ d.setHours(hh,mm,0,0);
+ if(d<=new Date())d.setDate(d.getDate()+1);
+ while(mode==='semaine'&&(d.getDay()%6===0))d.setDate(d.getDate()+1);
+ const fin=new Date(d.getTime()+36e5);
+ return{
+  debut:formaterICS(d),
+  fin:formaterICS(fin),
+  regle:mode==='semaine'?'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR':'FREQ=DAILY'
+ };
+};
+
+window.syncChampDateRappel=()=>{
+ const sel=document.getElementById('rappelJours');
+ const wrap=document.getElementById('rappelDateWrap');
+ if(!sel||!wrap)return;
+ wrap.hidden=sel.value!=='ponctuel';
+};
+
+window.rappelGoogle=()=>{
+ const r=calculerRappel();if(!r)return;
+ const params={
+  action:'TEMPLATE',
+  text:TITRE,
+  dates:r.debut+'/'+r.fin,
+  ctz:Intl.DateTimeFormat().resolvedOptions().timeZone,
+  details:location.href
+ };
+ if(r.regle)params.recur='RRULE:'+r.regle;
+ window.open('https://calendar.google.com/calendar/render?'+new URLSearchParams(params),'_blank');
+};
+
+window.rappelAgenda=()=>{
+ const r=calculerRappel();if(!r)return;
+ const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+ const lignes=[
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  'PRODID:-//Revision SP3S//FR',
+  'BEGIN:VEVENT',
+  'UID:'+Date.now()+'@revision-sp3s',
+  'DTSTAMP:'+stamp,
+  'DTSTART:'+r.debut,
+  'DTEND:'+r.fin
+ ];
+ if(r.regle)lignes.push('RRULE:'+r.regle);
+ lignes.push(
+  'SUMMARY:'+TITRE,
+  'BEGIN:VALARM',
+  'ACTION:DISPLAY',
+  'DESCRIPTION:'+TITRE,
+  'TRIGGER:PT0M',
+  'END:VALARM',
+  'END:VEVENT',
+  'END:VCALENDAR'
+ );
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([lignes.join('\r\n')],{type:'text/calendar'}));
+ a.download='rappel-revision.ics';
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+};
+
+const equiperRappel=()=>{
+ const sel=document.getElementById('rappelJours');
+ const heure=document.getElementById('rappelHeure');
+ if(!sel||!heure||document.getElementById('rappelDate'))return;
+ const s=lireRappel();
+ if(!sel.querySelector('option[value="ponctuel"]')){
+  sel.insertAdjacentHTML('beforeend','<option value="ponctuel">Un jour précis</option>');
+ }
+ sel.value=['tous','semaine','ponctuel'].includes(s.jours)?s.jours:'tous';
+ if(s.h)heure.value=s.h;
+ sel.insertAdjacentHTML('afterend',`
+  <div id="rappelDateWrap" ${sel.value==='ponctuel'?'':'hidden'}>
+   <label for="rappelDate">Jour précis</label>
+   <input id="rappelDate" type="date" value="${s.date}">
+  </div>`);
+ sel.addEventListener('change',window.syncChampDateRappel);
+ window.syncChampDateRappel();
+};
+
+equiperRappel();
+new MutationObserver(equiperRappel).observe(document.getElementById('m')||document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
