@@ -675,12 +675,16 @@ function assistant(){
 async function demander(b){
  const question=$('question').value.trim();if(!question)return;
  b.disabled=true;b.textContent='Je réfléchis…';
- try{const d=await api('chat',{question,historique:discussion.map(m=>({de:m.de,texte:m.texte.slice(0,1000)}))});discussion.push({de:'moi',texte:question},{de:'ia',texte:String(d.reponse),source:d.source});if($('fil'))assistant()}
- catch(e){alert(e.message);b.disabled=false;b.textContent='Envoyer'}
+ try{
+  const d=await api('chat',{question,historique:discussion.map(m=>({de:m.de,texte:m.texte.slice(0,1000)}))});
+  const rep=String(d.reponse);
+  discussion.push({de:'moi',texte:question},{de:'ia',texte:rep,source:d.source});
+  window.ajouterHistoriqueIA?.('user',question);
+  window.ajouterHistoriqueIA?.('assistant',rep);
+  if($('fil'))assistant();
+ }catch(e){alert(e.message);b.disabled=false;b.textContent='Envoyer'}
 }
-if(moi.prenom&&moi.mdp)charger().then(accueil,e=>{moi={};localStorage.removeItem('moi');login(e.message)});else login();
-</script>
- <style>
+if(moi.prenom)$('m').querySelector('article h1').insertAdjacentHTML('afterend',`<button class="p" onclick="editerFiche(${i})">Modifier la fiche</button>`); <style>
 .retour{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:30;margin-bottom:12px;font-weight:600}
 .mic{display:block;margin:4px 0 12px;min-height:44px}
 .garder label{display:flex;gap:10px;align-items:center;padding:7px 0}
@@ -886,8 +890,10 @@ function lire(){
  f.sans_carte=$('eCarte').value==='non';
 }
 window.editerFiche=i=>{
- const c=C[i],{prive,auteur,a_texte,fichier_nom,texte_source,...fiche}=c.fiche;
- br={i,id:c.id,titre:c.titre,bloc:c.sous_bloc,prive,fichier_nom,a_texte,fiche:JSON.parse(JSON.stringify(fiche))};
+ const c=C[i],perso=lirePersoFiche(c.id);
+ const baseFiche={...c.fiche,...(perso?.fiche||{})};
+ const {prive,auteur,a_texte,fichier_nom,texte_source,...fiche}=baseFiche;
+ br={i,id:c.id,titre:perso?.titre||c.titre,bloc:perso?.bloc||c.sous_bloc,prive,fichier_nom,a_texte,fiche:JSON.parse(JSON.stringify(fiche))};
  dessiner();
 };
 window.annulerEdition=()=>{if(confirm('Abandonner les changements ?'))fiche(br.i)};
@@ -904,7 +910,13 @@ window.enregistrerFiche=async b=>{
  lire();if(!br.titre)return alert('Ajoute un titre.');
  b.disabled=true;b.textContent='Enregistrement…';
  try{
-  const id=br.id,ancienne=C.find(c=>c.id===id).fiche;
+  const id=br.id;
+  if(!admin){
+   sauverPersoFiche(id,{titre:br.titre,bloc:br.bloc,fiche:br.fiche});
+   fiche(C.findIndex(c=>c.id===id));
+   return;
+  }
+  const ancienne=C.find(c=>c.id===id).fiche;
   await api('modifier_cours',{id,titre:br.titre,sous_bloc:br.bloc,fiche:br.fiche});
   await charger();
   const neuve=C.find(c=>c.id===id);
@@ -919,7 +931,7 @@ window.enregistrerFiche=async b=>{
 const fiche2=fiche;
 fiche=i=>{
  fiche2(i);
- if(admin||C[i].fiche.auteur===moi.prenom)$('m').querySelector('article h1').insertAdjacentHTML('afterend',`<button class="p" onclick="editerFiche(${i})">Modifier la fiche</button>`);
+ if(moi.prenom)$('m').querySelector('article h1').insertAdjacentHTML('afterend',`<button class="p" onclick="editerFiche(${i})">Modifier la fiche</button>`);
 };
 
 let selection=false;
@@ -951,12 +963,14 @@ window.supprimerSelection=async b=>{
 };
 })();
 </script>
+ const clePersoFiche=id=>`fiche_perso_${moi.prenom||'anon'}_${id}`;
+const lirePersoFiche=id=>{try{return JSON.parse(localStorage.getItem(clePersoFiche(id))||'null')}catch{return null}};
+const sauverPersoFiche=(id,val)=>{try{localStorage.setItem(clePersoFiche(id),JSON.stringify(val))}catch{}};
 <script>
 (()=>{
 const fiche3=fiche;
 fiche=i=>{
- const c=C[i],orig=c.fiche,f={...orig};
- for(const k in f)if(Array.isArray(f[k])?!f[k].length:f[k]==='')delete f[k];
+const c=C[i],orig=c.fiche,perso=lirePersoFiche(c.id),f={...orig,...(perso?.fiche||{})}; for(const k in f)if(Array.isArray(f[k])?!f[k].length:f[k]==='')delete f[k];
  c.fiche=f;try{fiche3(i)}finally{c.fiche=orig}
 };
 
@@ -1607,8 +1621,7 @@ window.rendreHistoriqueIA=()=>{
 
 const observer=new MutationObserver(()=>{
  const cible=document.querySelector('[data-ia-zone], #iaBox, #chatIA, .ia-panel');
- const conteneur=cible||document.getElementById('m');
- if(!conteneur||document.getElementById('blocHistoriqueIA'))return;
+const conteneur=cible||document.querySelector('#m .saisie-ia'); if(!conteneur||document.getElementById('blocHistoriqueIA'))return;
  const bloc=document.createElement('div');
  bloc.id='blocHistoriqueIA';
  bloc.style.marginTop='12px';
