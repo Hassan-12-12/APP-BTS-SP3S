@@ -950,11 +950,14 @@ window.supprimerSelection=async b=>{
 };
 })();
 </script>
- const clePersoFiche=id=>`fiche_perso_${moi.prenom||'anon'}_${id}`;
-const lirePersoFiche=id=>{try{return JSON.parse(localStorage.getItem(clePersoFiche(id))||'null')}catch{return null}};
-const sauverPersoFiche=(id,val)=>{try{localStorage.setItem(clePersoFiche(id),JSON.stringify(val))}catch{}};
 <script>
 (()=>{
+ <script>
+(()=>{
+const clePersoFiche=id=>`fiche_perso_${moi.prenom||'anon'}_${id}`;
+const lirePersoFiche=id=>{try{return JSON.parse(localStorage.getItem(clePersoFiche(id))||'null')}catch{return null}};
+const sauverPersoFiche=(id,val)=>{try{localStorage.setItem(clePersoFiche(id),JSON.stringify(val))}catch{}};
+const fiche3=fiche;
 const fiche3=fiche;
 fiche=i=>{
 const c=C[i],orig=c.fiche,perso=lirePersoFiche(c.id),f={...orig,...(perso?.fiche||{})}; for(const k in f)if(Array.isArray(f[k])?!f[k].length:f[k]==='')delete f[k];
