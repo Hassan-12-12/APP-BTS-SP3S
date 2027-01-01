@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F7F7FB" media="(prefers-color-scheme: light)">
@@ -383,16 +382,17 @@ function rendreUsers(filtre=''){
  if(stats)stats.innerHTML=`<span class="badge">Total : ${total}</span><span class="badge ok">Actifs : ${actifs}</span><span class="badge ko">Suspendus : ${suspendus}</span>`;
  const rows=cacheUsers.filter(u=>!q||String(u.prenom||'').toLowerCase().includes(q));
  if(!rows.length){box.innerHTML='<p class="small">Aucun compte trouvé.</p>';return}
- const courant=String(moi?.prenom||'').trim().toLowerCase();
+ const courant=String(moi.prenom||'').trim().toLowerCase();
  box.innerHTML=rows.map(u=>{
   const idLower=String(u.prenom||'').trim().toLowerCase();
-  const estAdmin=Boolean(u.admin||u.data?.admin||idLower==='admin'||idLower==='hassan');
-  const estMoi=Boolean(courant&&idLower===courant);
+  const estAdmin=Boolean(u.admin||u.data?.admin||idLower==='admin');
+  const estMoi=idLower===courant;
   const protege=estAdmin||estMoi;
   return `<div class="util-ligne">
    <div><strong>${H(u.prenom)}</strong> ${estAdmin?'<span class="badge">Admin</span>':''} ${u.bloque?'<span class="badge ko">Suspendu</span>':'<span class="badge ok">Actif</span>'}<br><small>${u.xp||0} XP</small></div>
    <div class="util-actions">
-    ${protege?'<span class="small">Compte protégé</span>':`<button type="button" onclick="toggleBlocage('${H(u.prenom)}',${!u.bloque})">${u.bloque?'Réactiver':'Suspendre'}</button><button type="button" class="ko" onclick="supprimerCompte('${H(u.prenom)}')">Supprimer</button>`}
+    <button type="button" onclick="toggleBlocage('${H(u.prenom)}',${!u.bloque})">${u.bloque?'Réactiver':'Suspendre'}</button>
+    ${protege?'<span class="small">Compte protégé</span>':`<button type="button" class="ko" onclick="supprimerCompte('${H(u.prenom)}')">Supprimer</button>`}
    </div>
   </div>`;
  }).join('');
