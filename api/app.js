@@ -138,15 +138,21 @@ if (!motDePasseValide(b.nouveau)) return res.status(400).json({ erreur: 'Mot de 
       });
     }
 
-    if (b.action === 'toggle_blocage_utilisateur') {
+   if (b.action === 'toggle_blocage_utilisateur') {
       if (!admin) return res.status(403).json({ erreur: 'Réservé à l’administrateur' });
       const cible = String(b.cible || '').trim().toLowerCase();
-      if (!cible || cible === adminUser) return res.status(400).json({ erreur: 'Action impossible sur ce compte' });
+      if (!cible || cible === adminUser || cible === pseudo) {
+        return res.status(400).json({ erreur: 'Action impossible sur ce compte' });
+      }
       const filtre = 'suivi?prenom=eq.' + encodeURIComponent(cible);
       const u = (await base(filtre))?.[0];
       if (!u) return res.status(404).json({ erreur: 'Utilisateur introuvable' });
+      if (Boolean(u.data?.admin) || u.prenom === adminUser) {
+        return res.status(400).json({ erreur: 'Impossible de suspendre un compte administrateur' });
+      }
       const nextData = { ...(u.data || {}), bloque: Boolean(b.bloque) };
-      await base(filtre, 'PATCH', { data: nextData });
+      const maj = await base(filtre, 'PATCH', { data: nextData }, 'return=representation');
+      if (!maj?.length) throw new Error('La base a refusé la suspension (droit UPDATE sur suivi)');
       return res.json({ ok: true });
     }
 
