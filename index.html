@@ -274,7 +274,7 @@ async function charger(){
  try{const l=JSON.parse(localStorage.getItem(cleLocale()));if(l&&l.maj>(S.casEnCours?.maj||0)){S.casEnCours=l;sync()}}catch(e){}
  prete=true;majNavigation();
 }
-function login(msg=''){setActive('');authMode='connexion';afficherAuth(msg)}
+function login(msg=''){prete=false;majNavigation();setActive('');authMode='connexion';afficherAuth(msg)}
 function afficherAuth(msg=''){
  const connexion=authMode==='connexion';
  show(`<section class="article"><span class="badge">Espace de révision</span><h1>Réviser le BTS SP3S, avec méthode.</h1><p style="color:var(--muted)">Retrouve tes cours, entraîne-toi avec les QCM et avance à ton rythme.</p>
@@ -321,7 +321,10 @@ function setActive(tab){
  const i=['accueil','cours','quiz','flash','ia','cas'].indexOf(tab),el=$('navIndicator');
  el.style.opacity=i<0?'0':'1';if(i>=0)el.style.transform=`translateX(${i*100}%)`;
 }
-function majNavigation(){const k=S.casEnCours;$('casDot').hidden=!(k&&!k.correction)}
+function majNavigation(){
+ document.body.classList.toggle('connecte',!!prete);
+ const k=S.casEnCours;$('casDot').hidden=!(k&&!k.correction);
+}
 setInterval(()=>{if(prete&&!document.hidden){S.min[jour()]=(S.min[jour()]||0)+1;sync()}},60000);
 const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
 const tous=(cle,f='')=>C.filter(c=>c.sous_bloc.startsWith(f)).flatMap(c=>[].concat(c.fiche[cle]||[]).map((x,i)=>({...x,id:c.id+'-'+i,sb:c.sous_bloc})));
@@ -1581,8 +1584,7 @@ const lireHist=()=>{
  }catch{return[];}
 };
 const ecrireHist=liste=>{
- const propre=liste.slice(-40);
- const propre=liste.slice(-80);
+const propre=liste.slice(-80);
  try{localStorage.setItem(CLE_HIST,JSON.stringify(propre));}catch{}
  if(window.S){S.chatIA=propre;if(typeof sauver==='function')sauver();}
 };
@@ -1694,7 +1696,6 @@ const observer=new MutationObserver(()=>{
  const bloc=document.createElement('div');
  bloc.id='blocHistoriqueIA';
  bloc.style.marginTop='12px';
- bloc.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>Historique IA</strong><div style="display:flex;gap:6px;"><button type="button" id="btnToggleHistoriqueIA" class="quiet" onclick="basculerHistoriqueIA()" aria-expanded="true">Masquer</button><button type="button" class="quiet" onclick="effacerHistoriqueIA()">Vider</button></div></div><div id="historiqueIA" style="max-height:220px;overflow:auto;margin-top:6px;"></div>';
  bloc.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>Historique IA</strong><div style="display:flex;gap:6px;"><button type="button" id="btnToggleHistoriqueIA" class="quiet" onclick="basculerHistoriqueIA()" aria-expanded="true">Masquer</button><button type="button" class="quiet" onclick="effacerHistoriqueIA()">Vider</button></div></div><div id="historiqueIA" style="max-height:360px;overflow:auto;margin-top:6px;"></div>';
  conteneur.appendChild(bloc);
  rendreHistoriqueIA();
@@ -1744,13 +1745,12 @@ const equiper=()=>{
    btn.textContent='👁️';
    wrap.appendChild(btn);
   }
-  btn.onclick=e=>{
-   e.preventDefault();
-   e.stopPropagation();
-   const voir=inp.type==='password';
-   inp.type=voir?'text':'password';
-   btn.textContent=voir?'🙈':'👁️';
-  };
+ btn.onclick=ev=>{
+ ev.preventDefault();ev.stopPropagation();
+ const voir=inp.type==='password';
+ inp.type=voir?'text':'password';
+ btn.textContent=voir?'🙈':'👁️';
+};
  });
 };
 equiper();
