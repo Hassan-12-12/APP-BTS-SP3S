@@ -954,13 +954,13 @@ window.supprimerSelection=async b=>{
 const clePersoFiche=id=>`fiche_perso_${moi.prenom||'anon'}_${id}`;
 const lirePersoFiche=id=>{try{return JSON.parse(localStorage.getItem(clePersoFiche(id))||'null')}catch{return null}};
 const sauverPersoFiche=(id,val)=>{try{localStorage.setItem(clePersoFiche(id),JSON.stringify(val))}catch{}};
-const fiche3=fiche;
+
 const fiche3=fiche;
 fiche=i=>{
-const c=C[i],orig=c.fiche,perso=lirePersoFiche(c.id),f={...orig,...(perso?.fiche||{})}; for(const k in f)if(Array.isArray(f[k])?!f[k].length:f[k]==='')delete f[k];
+ const c=C[i],orig=c.fiche,perso=lirePersoFiche(c.id),f={...orig,...(perso?.fiche||{})};
+ for(const k in f)if(Array.isArray(f[k])?!f[k].length:f[k]==='')delete f[k];
  c.fiche=f;try{fiche3(i)}finally{c.fiche=orig}
 };
-
 const biblio3=afficherBibliotheque;
 afficherBibliotheque=(q='')=>{
  biblio3(q);
