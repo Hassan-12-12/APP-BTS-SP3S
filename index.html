@@ -323,7 +323,7 @@ function setActive(tab){
 function majNavigation(){const k=S.casEnCours;$('casDot').hidden=!(k&&!k.correction)}
 setInterval(()=>{if(prete&&!document.hidden){S.min[jour()]=(S.min[jour()]||0)+1;sync()}},60000);
 const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
- const tous=(cle,f='')=>C.filter(c=>c.sous_bloc.startsWith(f)).flatMap(c=>[].concat(c.fiche[cle]||[]).map((x,i)=>({...x,id:c.id+'-'+i,sb:c.sous_bloc})));
+const tous=(cle,f='')=>C.filter(c=>c.sous_bloc.startsWith(f)).flatMap(c=>[].concat(c.fiche[cle]||[]).map((x,i)=>({...x,id:c.id+'-'+i,sb:c.sous_bloc})));
 const bandeau=()=>{
  const k=S.casEnCours;
  return k&&!k.correction?encadre('Reprendre ton cas pratique','warning',`<p>${H(k.sujet.titre||'Cas bloc '+k.bloc)}</p><button class="p" onclick="voir()">Reprendre ma copie</button>`):'';
@@ -684,7 +684,9 @@ async function demander(b){
   if($('fil'))assistant();
  }catch(e){alert(e.message);b.disabled=false;b.textContent='Envoyer'}
 }
-if(moi.prenom)$('m').querySelector('article h1').insertAdjacentHTML('afterend',`<button class="p" onclick="editerFiche(${i})">Modifier la fiche</button>`); <style>
+if(moi.prenom&&moi.mdp)charger().then(accueil,e=>{moi={};localStorage.removeItem('moi');login(e.message)});else login();
+</script>
+<style>
 .retour{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:30;margin-bottom:12px;font-weight:600}
 .mic{display:block;margin:4px 0 12px;min-height:44px}
 .garder label{display:flex;gap:10px;align-items:center;padding:7px 0}
@@ -948,8 +950,9 @@ window.supprimerSelection=async b=>{
  try{await charger();cours()}catch(e){alert(e.message)}
  if(echecs)alert(echecs+' élément(s) n’ont pas pu être supprimés.');
 };
+})();
 </script>
- <script>
+<script>
 (()=>{
 const clePersoFiche=id=>`fiche_perso_${moi.prenom||'anon'}_${id}`;
 const lirePersoFiche=id=>{try{return JSON.parse(localStorage.getItem(clePersoFiche(id))||'null')}catch{return null}};
@@ -1268,12 +1271,13 @@ choix=mode=>{
 
 const serieJours=()=>{let n=S.min[jour()]?0:1,total=0;while(S.min[jour(n)]){total++;n++}return total};
 const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
- const vue10=enhanceView;
+const vue10=enhanceView;
 enhanceView=()=>{
  const ring=$('m').querySelector('.ring'),h=$('m').querySelector('h1');
  if(ring&&h){
   const soir=new Date().getHours()>=18;
-h.innerHTML=`${soir?'Bonsoir':'Bonjour'} ${H(cap(moi.prenom))} <span class="salut">${soir?'🌙':'👋'}</span>`;  const n=serieJours(),carte=ring.closest('.c');
+  h.innerHTML=`${soir?'Bonsoir':'Bonjour'} ${H(cap(moi.prenom))} <span class="salut">${soir?'🌙':'👋'}</span>`;
+  const n=serieJours(),carte=ring.closest('.c');
   carte.classList.toggle('atteint',(S.min[jour()]||0)>=60);
   carte.insertAdjacentHTML('afterend',`<div class="c wide flamme"><b>${n?'🔥':'🌱'}</b><span>${n>1?n+' jours de révision d’affilée':n?'Série lancée : reviens demain !':'Commence ta série aujourd’hui'}</span></div>`);
   [['flash(','🃏 '],['quiz(','✅ '],['cas(','📝 ']].forEach(([f,e])=>{const b=$('m').querySelector(`.actions [onclick^="${f}"]`);if(b)b.prepend(e)});
@@ -1283,7 +1287,7 @@ h.innerHTML=`${soir?'Bonsoir':'Bonjour'} ${H(cap(moi.prenom))} <span class="salu
 if($('m').querySelector('.ring'))accueil();
 })();
 </script>
- <style>
+<style>
 .grille-choix{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
 .grille-choix .menu{margin:0;border:2px solid var(--k);border-radius:22px;background:color-mix(in srgb,var(--k) 12%,var(--surface))}
 .grille-choix .menu[open]{grid-column:1/-1;background:linear-gradient(160deg,color-mix(in srgb,var(--k) 12%,var(--surface)),var(--surface) 55%)}
@@ -1338,7 +1342,7 @@ cas=()=>{
 };
 })();
 </script>
- <style>
+<style>
 .hero-cas .sous{opacity:.92;margin:0}
 .accueil-actions .actions button{text-align:left;padding-left:18px;border-left:4px solid var(--primary)}
 .accueil-actions .stat{border-top:3px solid var(--primary)}
@@ -1392,7 +1396,7 @@ enhanceView=()=>{
 if($('m').querySelector('.ring'))accueil();
 })();
 </script>
- <style>
+<style>
 #haut{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:19;width:44px;height:44px;padding:0;border-radius:50%;box-shadow:var(--shadow);opacity:0;visibility:hidden;translate:0 10px;transition:opacity .25s,translate .25s,visibility .25s}
 #haut.on{opacity:1;visibility:visible;translate:0 0}
 @media(hover:hover) and (pointer:fine){
@@ -1436,7 +1440,6 @@ document.addEventListener('pointermove',e=>{
 document.documentElement.addEventListener('pointerleave',()=>{lacherCarte();lacherBouton()});
 })();
 </script>
-
 <script>
 (()=>{
 window.compte=()=>{
@@ -1472,7 +1475,7 @@ enhanceView=()=>{
 if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth();
 })();
 </script>
-  <script>
+<script>
 (()=>{
 const montrer=code=>show(`<div class="article"><h1>Ton code de secours</h1><div class="c"><p class="chrono" style="font-size:1.4rem">${H(code.match(/.{4}/g).join('-'))}</p><p>Note-le ou fais une capture. Il ne sera plus affiché. Il sert si tu oublies ton mot de passe.</p><button class="p q" onclick="accueil()">Je l’ai noté</button></div></div>`);
 window.creerSecours=async()=>{
@@ -1513,7 +1516,7 @@ if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth
 equiperMdp(document);
 })();
 </script>
- <script>
+<script>
 (()=>{
 const REGLE_MDP='8 caractères min., 1 majuscule, 1 lettre, 1 chiffre et 1 symbole.';
 const mdpValide=m=>typeof m==='string'&&m.length>=8&&/[A-ZÀ-ÖØ-Þ]/.test(m)&&/[a-zà-öø-ÿA-Za-z]/.test(m)&&/\d/.test(m)&&/[^A-Za-z0-9À-ÖØ-öø-ÿ]/.test(m);
@@ -1564,7 +1567,7 @@ enhanceView=()=>{
 if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth();
 })();
 </script>
- <script>
+<script>
 (()=>{
 const CLE_HIST='bts_sp3s_chat_ia_v1';
 const lireHist=()=>{
@@ -1608,7 +1611,8 @@ window.rendreHistoriqueIA=()=>{
 
 const observer=new MutationObserver(()=>{
  const cible=document.querySelector('[data-ia-zone], #iaBox, #chatIA, .ia-panel');
-const conteneur=cible||document.querySelector('#m .saisie-ia'); if(!conteneur||document.getElementById('blocHistoriqueIA'))return;
+ const conteneur=cible||document.querySelector('#m .saisie-ia');
+ if(!conteneur||document.getElementById('blocHistoriqueIA'))return;
  const bloc=document.createElement('div');
  bloc.id='blocHistoriqueIA';
  bloc.style.marginTop='12px';
