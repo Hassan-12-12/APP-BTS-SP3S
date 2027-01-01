@@ -27,7 +27,9 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:16px}
 body{margin:0 auto;max-width:960px;min-height:100vh;padding:calc(30px + env(safe-area-inset-top)) 20px calc(112px + env(safe-area-inset-bottom));background:var(--paper);color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
-h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,sans-serif;line-height:1.25;letter-spacing:-.025em}
+body:not(.connecte) nav{display:none}
+.oeil-mdp{position:relative;z-index:3;background:var(--surface)}
+ h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,sans-serif;line-height:1.25;letter-spacing:-.025em}
 h1{font-size:clamp(1.8rem,5vw,2.4rem);margin:10px 0 18px;font-weight:800}
 h2{font-size:1.35rem;margin:26px 0 12px}
 h3{font-size:1.05rem;margin:0 0 10px}
@@ -201,8 +203,7 @@ function equiperMdp(racine=document){
   btn.onclick=()=>{
    const voir=inp.type==='password';
    inp.type=voir?'text':'password';
-   btn.textContent=voir?'🙈':'👁️';
-  };
+  btn.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();const voir=inp.type==='password';inp.type=voir?'text':'password';btn.textContent=voir?'🙈':'👁️'});  };
   wrap.appendChild(btn);
  });
 }
@@ -1699,6 +1700,182 @@ const observer=new MutationObserver(()=>{
  rendreHistoriqueIA();
 });
 observer.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+ <style>
+.voile-theme{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:18px;background:rgba(10,12,24,.58);backdrop-filter:blur(4px)}
+.carte-theme{width:min(100%,420px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+.actions-theme{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+</style>
+<script>
+(()=>{
+window.modaleTheme=(message,avecAnnuler=true)=>new Promise(resolve=>{
+ document.querySelector('.voile-theme')?.remove();
+ const d=document.createElement('div');
+ d.className='voile-theme';
+ d.innerHTML=`<div class="carte-theme"><p style="margin:0;white-space:pre-wrap">${typeof H==='function'?H(message):message}</p><div class="actions-theme">${avecAnnuler?'<button type="button" id="tAnnuler">Annuler</button>':''}<button type="button" class="p" id="tOk">${avecAnnuler?'Confirmer':'OK'}</button></div></div>`;
+ document.body.appendChild(d);
+ const fin=v=>{d.remove();resolve(v)};
+ d.querySelector('#tOk').onclick=()=>fin(true);
+ if(avecAnnuler)d.querySelector('#tAnnuler').onclick=()=>fin(false);
+ d.addEventListener('click',e=>{if(e.target===d)fin(false)});
+});
+})();
+</script>
+ <script>
+(()=>{
+const equiper=()=>{
+ document.querySelectorAll('input[type="password"]').forEach(inp=>{
+  if(inp.dataset.oeilPatch==='1')return;
+  inp.dataset.oeilPatch='1';
+  let wrap=inp.closest('.champ-mdp');
+  if(!wrap){
+   wrap=document.createElement('div');
+   wrap.className='champ-mdp';
+   inp.parentNode.insertBefore(wrap,inp);
+   wrap.appendChild(inp);
+  }
+  let btn=wrap.querySelector('.oeil-mdp');
+  if(!btn){
+   btn=document.createElement('button');
+   btn.type='button';
+   btn.className='oeil-mdp';
+   btn.setAttribute('aria-label','Afficher ou masquer le mot de passe');
+   btn.textContent='👁️';
+   wrap.appendChild(btn);
+  }
+  btn.onclick=e=>{
+   e.preventDefault();
+   e.stopPropagation();
+   const voir=inp.type==='password';
+   inp.type=voir?'text':'password';
+   btn.textContent=voir?'🙈':'👁️';
+  };
+ });
+};
+equiper();
+new MutationObserver(equiper).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+ <style>
+.profil-tiktok{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.avatar-tt{position:relative;width:84px;height:84px;border-radius:50%;overflow:hidden;border:2px solid var(--primary);background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;flex:0 0 84px}
+.avatar-tt img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.avatar-vide-cta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.68rem;font-weight:700;line-height:1.15;text-align:center;padding:6px}
+.avatar-tt.press::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid var(--primary);animation:ttPulse .45s ease-out}
+@keyframes ttPulse{from{transform:scale(.92);opacity:.9}to{transform:scale(1.08);opacity:0}}
+.tt-voile{position:fixed;inset:0;z-index:140;display:grid;place-items:center;padding:20px;background:rgba(10,12,24,.78);backdrop-filter:blur(6px)}
+.tt-carte{width:min(100%,380px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:var(--shadow);text-align:center}
+.tt-zoom{width:220px;height:220px;border-radius:50%;object-fit:cover;border:3px solid var(--primary);margin:0 auto 14px;display:block}
+.tt-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+</style>
+<script>
+(()=>{
+const cle=()=>`photo_profil_${window.moi?.prenom||'anon'}`;
+const lirePhoto=()=>{try{return localStorage.getItem(cle())||''}catch{return''}};
+
+const ouvrirInputPhoto=()=>{
+ let inp=document.getElementById('inputPhotoTikTok');
+ if(!inp){
+  inp=document.createElement('input');
+  inp.id='inputPhotoTikTok';
+  inp.type='file';
+  inp.accept='image/*';
+  inp.hidden=true;
+  inp.onchange=()=>window.importerPhotoProfil(inp.files[0]);
+  document.body.appendChild(inp);
+ }
+ inp.value='';
+ inp.click();
+};
+
+window.importerPhotoProfil=async fichier=>{
+ if(!fichier)return;
+ const src=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(fichier)});
+ const img=new Image();
+ await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=src});
+ const c=document.createElement('canvas');c.width=320;c.height=320;
+ const s=Math.min(img.width,img.height);
+ c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,320,320);
+ try{localStorage.setItem(cle(),c.toDataURL('image/jpeg',0.85))}
+ catch{if(typeof modaleTheme==='function')await modaleTheme('Image trop lourde pour cet appareil.',false)}
+ fermerZoomPhoto();
+ if(typeof accueil==='function')accueil();
+};
+
+window.fermerZoomPhoto=()=>document.getElementById('ttZoomVoile')?.remove();
+
+window.ouvrirZoomPhoto=()=>{
+ const photo=lirePhoto();
+ if(!photo){ouvrirInputPhoto();return}
+ fermerZoomPhoto();
+ const v=document.createElement('div');
+ v.id='ttZoomVoile';
+ v.className='tt-voile';
+ v.innerHTML=`<div class="tt-carte">
+  <img class="tt-zoom" src="${photo}" alt="Photo de profil agrandie">
+  <strong>${typeof H==='function'?H(window.moi?.prenom||'Profil'):'Profil'}</strong>
+  <div class="tt-actions">
+   <button type="button" class="p" id="ttChanger">Changer la photo</button>
+   <button type="button" class="ko" id="ttSuppr">Supprimer</button>
+   <button type="button" id="ttFermer">Fermer</button>
+  </div>
+ </div>`;
+ document.body.appendChild(v);
+ v.addEventListener('click',e=>{if(e.target===v)fermerZoomPhoto()});
+ v.querySelector('#ttFermer').onclick=fermerZoomPhoto;
+ v.querySelector('#ttChanger').onclick=ouvrirInputPhoto;
+ v.querySelector('#ttSuppr').onclick=async()=>{
+  const ok=typeof modaleTheme==='function'?await modaleTheme('Supprimer la photo de profil ?',true):confirm('Supprimer la photo de profil ?');
+  if(!ok)return;
+  try{localStorage.removeItem(cle())}catch{}
+  fermerZoomPhoto();
+  if(typeof accueil==='function')accueil();
+ };
+};
+
+const attacherAppuiLong=btn=>{
+ let timer=null,declenche=false;
+ const debut=()=>{
+  declenche=false;
+  btn.classList.add('press');
+  timer=setTimeout(()=>{declenche=true;btn.classList.remove('press');ouvrirZoomPhoto()},450);
+ };
+ const fin=()=>{
+  clearTimeout(timer);
+  btn.classList.remove('press');
+ };
+ btn.addEventListener('pointerdown',debut);
+ btn.addEventListener('pointerup',fin);
+ btn.addEventListener('pointercancel',fin);
+ btn.addEventListener('pointerleave',fin);
+ btn.addEventListener('contextmenu',e=>{e.preventDefault();ouvrirZoomPhoto()});
+ btn.addEventListener('click',e=>{
+  if(declenche){e.preventDefault();return}
+  if(!lirePhoto())ouvrirInputPhoto();
+ });
+};
+
+const vuePhotoTT=enhanceView;
+enhanceView=()=>{
+ vuePhotoTT();
+ const ring=document.querySelector('#m .ring');
+ if(!ring||document.getElementById('blocPhotoProfil'))return;
+ const photo=lirePhoto();
+ const bloc=document.createElement('div');
+ bloc.className='c profil-tiktok';
+ bloc.id='blocPhotoProfil';
+ bloc.innerHTML=`<button type="button" class="avatar-tt" id="avatarTT" aria-label="${photo?'Maintenir appuyé pour agrandir ou changer la photo de profil':'Téléverser votre photo ici'}">
+  ${photo?`<img src="${photo}" alt="Photo de profil">`:`<span class="avatar-vide-cta"><span>＋</span><span>Téléverser votre photo ici</span></span>`}
+ </button>
+ <div style="flex:1;min-width:190px">
+  <strong>${typeof H==='function'?H(window.moi?.prenom||'Mon profil'):'Mon profil'}</strong><br>
+  <span class="small">${photo?'Appui long sur la photo pour l’agrandir, la changer ou la supprimer.':'Appuie sur le rond pour téléverser votre photo ici.'}</span>
+ </div>`;
+ ring.closest('.c').before(bloc);
+ attacherAppuiLong(bloc.querySelector('#avatarTT'));
+};
+if(document.querySelector('#m .ring')&&typeof accueil==='function')accueil();
 })();
 </script>
 </body>
