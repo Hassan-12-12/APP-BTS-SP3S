@@ -2163,5 +2163,45 @@ equiperRappel();
 new MutationObserver(equiperRappel).observe(document.getElementById('m')||document.body,{childList:true,subtree:true});
 })();
 </script>
+ <style>
+#rappelDateWrap,
+#rappelDate{
+ display:block;
+ width:100%;
+ max-width:100%;
+ min-width:0;
+ box-sizing:border-box;
+ -webkit-appearance:none;
+ appearance:none;
+}
+#m .bento>.c{
+ background:linear-gradient(160deg,color-mix(in srgb,var(--primary) 7%,var(--surface)),var(--surface) 62%);
+}
+#m .bento>.c.e{
+ background:linear-gradient(160deg,color-mix(in srgb,var(--warning) 11%,var(--surface)),var(--surface) 65%);
+}
+#m .bento>.stat-grid .stat:first-child{
+ background:linear-gradient(160deg,color-mix(in srgb,var(--primary) 10%,var(--surface)),var(--surface) 70%);
+}
+#m .bento>.stat-grid .stat:last-child{
+ background:linear-gradient(160deg,color-mix(in srgb,var(--success) 10%,var(--surface)),var(--surface) 70%);
+}
+#m .bento>.c:has(.cal-semaine){
+ background:linear-gradient(160deg,color-mix(in srgb,var(--success) 7%,var(--surface)),var(--surface) 65%);
+}
+</style>
+<script>
+(()=>{
+const corrigerConfirmez=()=>{
+ document.querySelectorAll('label[for="n2"]').forEach(lbl=>{
+  if(/confirme-le/i.test(lbl.textContent||'')){
+   lbl.textContent=lbl.textContent.replace(/confirme-le/gi,'Confirmez-le');
+  }
+ });
+};
+corrigerConfirmez();
+new MutationObserver(corrigerConfirmez).observe(document.getElementById('m')||document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
