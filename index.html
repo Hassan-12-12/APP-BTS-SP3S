@@ -2233,5 +2233,18 @@ corrigerConfirmez();
 #m #listeBibli .course-card{border-color:color-mix(in srgb,var(--k,var(--primary)) 28%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--k,var(--primary)) 16%,var(--surface)),var(--surface) 66%)}
 #m #historiqueImports{background:linear-gradient(160deg,color-mix(in srgb,var(--warning) 8%,var(--surface)),var(--surface) 70%);border-radius:14px;padding:10px 12px}
 </style>
+ <style id="theme-login-fix">
+  body:not(.connecte) .theme {
+    display: inline-flex !important;
+    position: fixed;
+    top: calc(14px + env(safe-area-inset-top, 0px));
+    right: 16px;
+    z-index: 80;
+    float: none;
+  }
+  body:not(.connecte) .article {
+    padding-top: 48px;
+  }
+</style>
 </body>
 </html>
