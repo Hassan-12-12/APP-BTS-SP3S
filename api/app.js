@@ -1,6 +1,7 @@
 const E = process.env;
 const crypto = require('crypto');
 const hash = s => crypto.createHash('sha256').update(String(s || '')).digest('hex');
+
 function motDePasseValide(mdp) {
   const s = String(mdp || '');
   return (
@@ -16,7 +17,11 @@ async function base(chemin, method = 'GET', body, prefer) {
   const headers = { apikey: E.SUPABASE_KEY, 'content-type': 'application/json' };
   if (E.SUPABASE_KEY && E.SUPABASE_KEY.startsWith('eyJ')) headers.authorization = 'Bearer ' + E.SUPABASE_KEY;
   if (prefer) headers.prefer = prefer;
-  const r = await fetch(`${E.SUPABASE_URL}/rest/v1/${chemin}`, { method, headers, body: body && JSON.stringify(body) });
+  const r = await fetch(`${E.SUPABASE_URL}/rest/v1/${chemin}`, {
+    method,
+    headers,
+    body: body && JSON.stringify(body)
+  });
   const t = await r.text();
   if (!r.ok) throw new Error('Base de données : ' + t);
   return t ? JSON.parse(t) : null;
@@ -27,7 +32,10 @@ async function ia(consigne, modele = 'gemini-3.5-flash-lite', essai = 1) {
   const r = await fetch(`${host}/v1beta/models/${modele}:generateContent?key=${E.GEMINI_API_KEY}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ contents: [{ parts: [{ text: consigne }] }], generationConfig: { responseMimeType: 'application/json' } })
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: consigne }] }],
+      generationConfig: { responseMimeType: 'application/json' }
+    })
   });
   if ((r.status === 429 || r.status === 503) && essai === 1) {
     await new Promise(ok => setTimeout(ok, 5000));
@@ -171,13 +179,15 @@ module.exports = async (req, res) => {
       await base('suivi?prenom=eq.' + encodeURIComponent(cible), 'DELETE');
       return res.json({ ok: true });
     }
-     if (b.action === 'supprimer_mon_compte') {
-      if (admin || comptesProteges.has(pseudo)) {
-        return res.status(403).json({ erreur: 'Un compte administrateur ne peut pas se supprimer lui-même' });
+
+    if (b.action === 'supprimer_mon_compte') {
+      if (admin || comptesProteges.has(pseudo) || Boolean(user?.data?.admin)) {
+        return res.status(403).json({ erreur: 'Impossible de supprimer un compte administrateur' });
       }
       await base(qui, 'DELETE');
       return res.json({ ok: true });
     }
+
     let out = { ok: true };
     if (b.action === 'charger') {
       const cours = (await base('cours?select=*&order=sous_bloc,cree&limit=1000')).filter(c => visible(c, pseudo));
