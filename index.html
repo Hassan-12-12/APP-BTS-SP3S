@@ -187,14 +187,6 @@ nav button svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.6;fill:
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-window.addEventListener('error',e=>{
- const box=document.getElementById('errDebug')||Object.assign(document.createElement('pre'),{
-  id:'errDebug',
-  style:'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#2a0d14;color:#ffd6de;padding:10px;border-radius:10px;font-size:12px;white-space:pre-wrap;margin:0'
- });
- if(!box.isConnected)document.body.appendChild(box);
- box.textContent=`ERR: ${e.message} (${e.lineno}:${e.colno})`;
-});
 window.addEventListener('error', e => {
   const msg = String(e?.message || '');
   const isCrossOriginOpaque = (!e?.filename && !e?.lineno && !e?.colno) || msg === 'Script error.';
@@ -529,6 +521,14 @@ function afficherBibliotheque(recherche=''){
 function changerStatutFiche(id,valeur){S.fiches=S.fiches||{};S.fiches[id]=valeur;sync()}
 async function ouvrirDocument(id){try{const d=D.find(x=>x.id===id);if(!d)return;const r=await api('texte_document',{id});show(`<article class="article"><span class="badge">${H(nomsTypes[d.type_document]||'Document')}</span><h1>${H(d.titre)}</h1><p class="small">${H(d.fichier_nom||'')} · ${H(d.sous_bloc||'')}</p><div class="c"><pre>${H(r.texte)}</pre></div><button class="q" onclick="cours()">Retour à la bibliothèque</button></article>`)}catch(e){toastTheme(e.message,'ko')}}
 async function supprimerDocument(id){if(!await modaleTheme('Supprimer définitivement ce document ?',true))return;try{await api('supprimer_document',{id});await charger();toastTheme('Document supprimé.','ok');cours()}catch(e){toastTheme(e.message,'ko')}}
+async function lire(nom, buf) {
+  if (/\.pdf$/i.test(nom)) return lirePdf(buf);
+  if (/\.docx$/i.test(nom) && window.mammoth) {
+    const res = await mammoth.extractRawText({ arrayBuffer: buf });
+    return res.value || '';
+  }
+  return new TextDecoder('utf-8', { fatal: false }).decode(buf);
+}
 async function lirePdf(buf) {
   try {
     pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -1112,8 +1112,7 @@ const libelle=()=>theme==='dark'?'☀️ Clair':'🌙 Sombre';
 racine.dataset.theme=theme;
 window.changerTheme=b=>{theme=theme==='dark'?'light':'dark';racine.dataset.theme=theme;localStorage.setItem('theme',theme);b.textContent=libelle()};
 const bouton=()=>{if(!$('m').querySelector('.theme'))$('m').insertAdjacentHTML('afterbegin',`<button type="button" class="theme" onclick="changerTheme(this)">${libelle()}</button>`)};
-const vue5=enhanceView;enhanceView=()=>{bouton();vue5()};
-bouton();
+const vue5=enhanceView;enhanceView=()=>{vue5();bouton()};
 
 const etapes=()=>{const n=!imports.length?0:imports.some(d=>d.preview&&!d.done)?2:1;document.querySelectorAll('.etapes span').forEach((e,i)=>e.classList.toggle('actif',i===n))};
 const cours5=cours,rendu5=renduImport,analyse5=analyserImports,valide5=validerImports;
@@ -2261,14 +2260,13 @@ corrigerConfirmez();
  <style id="theme-login-fix">
   body:not(.connecte) .theme {
     display: inline-flex !important;
-    position: fixed;
-    top: calc(14px + env(safe-area-inset-top, 0px));
-    right: 16px;
-    z-index: 80;
-    float: none;
+    position: static;
+    float: right;
+    margin: calc(8px + env(safe-area-inset-top, 0px)) 0 10px 10px;
+    z-index: 5;
   }
   body:not(.connecte) .article {
-    padding-top: 48px;
+    padding-top: 8px;
   }
 </style>
 </body>
