@@ -2223,5 +2223,159 @@ new MutationObserver(corrigerConfirmez).observe(document.getElementById('m')||do
 #m #listeBibli .course-card{border-color:color-mix(in srgb,var(--k,var(--primary)) 28%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--k,var(--primary)) 16%,var(--surface)),var(--surface) 66%)}
 #m #historiqueImports{background:linear-gradient(160deg,color-mix(in srgb,var(--warning) 8%,var(--surface)),var(--surface) 70%);border-radius:14px;padding:10px 12px}
 </style>
+ <script>
+(()=>{
+const $ = id => document.getElementById(id);
+const esc = s => typeof H==='function' ? H(s) : String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// 1. Correctif ReferenceError: puce is not defined
+window.puce = v => {
+  const f = $('filtreBloc');
+  if (f) {
+    f.value = v;
+    if (typeof afficherBibliotheque === 'function') afficherBibliotheque($('rechercheBibli')?.value || '');
+  }
+  document.querySelectorAll('.puces button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+};
+
+// 2. Bouton clair/sombre visible aussi sur l'écran de connexion
+const styleLoginTheme = document.createElement('style');
+styleLoginTheme.textContent = `
+  body:not(.connecte) .theme { display: inline-flex !important; position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); right: 16px; z-index: 60; float: none; }
+  body:not(.connecte) .article { padding-top: 44px; }
+`;
+document.head.appendChild(styleLoginTheme);
+
+const appliquerThemeGlobal = () => {
+  const t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.dataset.theme = t;
+  document.querySelectorAll('.theme').forEach(b => { b.textContent = t === 'dark' ? '☀️ Clair' : '🌙 Sombre'; });
+};
+appliquerThemeGlobal();
+new MutationObserver(appliquerThemeGlobal).observe(document.body, { childList: true, subtree: true });
+
+// 3. Corbeille personnelle par utilisateur
+const cleCorbeille = () => `corbeille_${String(window.moi?.prenom || 'anon').trim().toLowerCase()}`;
+const lireCorbeille = () => {
+  try { return JSON.parse(localStorage.getItem(cleCorbeille()) || '[]'); } catch { return []; }
+};
+const ecrireCorbeille = arr => {
+  try { localStorage.setItem(cleCorbeille(), JSON.stringify(arr.slice(0, 100))); } catch {}
+};
+window.ajouterCorbeillePerso = item => {
+  const arr = lireCorbeille();
+  arr.unshift({ ...item, supprimeLe: new Date().toISOString() });
+  ecrireCorbeille(arr);
+};
+
+window.ouvrirCorbeillePerso = () => {
+  const items = lireCorbeille();
+  const html = items.length
+    ? items.map((it, idx) => `
+        <div class="util-ligne">
+          <div>
+            <strong>${esc(it.titre || 'Document sans titre')}</strong>
+            <span class="badge">${it.kind === 'cours' ? 'Fiche' : 'Document'}</span><br>
+            <small>Supprimé le ${new Date(it.supprimeLe).toLocaleString('fr-FR')}</small>
+          </div>
+          <div class="util-actions">
+            <button type="button" class="p" onclick="restaurerCorbeille(${idx})">Restaurer</button>
+            <button type="button" class="ko" onclick="supprimerCorbeilleDef(${idx})">Supprimer définitivement</button>
+          </div>
+        </div>
+      `).join('')
+    : '<p class="small">Votre corbeille personnelle est vide.</p>';
+
+  if (typeof show === 'function') {
+    show(`<div class="article">
+      <button type="button" class="q" onclick="cours()">← Retour à la bibliothèque</button>
+      <h1>🗑️ Ma corbeille personnelle</h1>
+      <p class="small">Les éléments supprimés par erreur restent ici pour que vous puissiez les récupérer.</p>
+      <div class="c">${html}</div>
+      ${items.length ? '<button type="button" class="ko" onclick="viderCorbeillePerso()">Vider la corbeille</button>' : ''}
+    </div>`);
+  }
+};
+
+window.restaurerCorbeille = async idx => {
+  const arr = lireCorbeille();
+  const it = arr[idx];
+  if (!it) return;
+  try {
+    if (it.payload && typeof api === 'function') {
+      if (it.kind === 'cours') {
+        await api('ajouter', {
+          sous_bloc: it.payload.sous_bloc || '1.1',
+          titre: it.payload.titre || it.titre,
+          texte: it.payload.fiche?.texte_source || JSON.stringify(it.payload.fiche || {}),
+          consigne: it.payload.fiche?.consigne || '',
+          prive: Boolean(it.payload.fiche?.prive)
+        });
+      } else {
+        await api('valider_import', {
+          type_document: it.payload.type_document || 'complement',
+          titre: it.payload.titre || it.titre,
+          sous_bloc: it.payload.sous_bloc || '1.1',
+          prive: Boolean(it.payload.prive),
+          texte: it.payload.texte_source || it.titre,
+          fichier_nom: it.payload.fichier_nom || it.titre
+        });
+      }
+      if (typeof charger === 'function') await charger();
+    }
+    arr.splice(idx, 1);
+    ecrireCorbeille(arr);
+    if (typeof toastTheme === 'function') toastTheme('Élément restauré.', 'ok');
+    ouvrirCorbeillePerso();
+  } catch (e) {
+    if (typeof toastTheme === 'function') toastTheme(e.message || 'Restauration impossible', 'ko');
+  }
+};
+
+window.supprimerCorbeilleDef = async idx => {
+  const ok = typeof modaleTheme === 'function' ? await modaleTheme('Supprimer définitivement cet élément de la corbeille ?', true) : confirm('Supprimer définitivement ?');
+  if (!ok) return;
+  const arr = lireCorbeille();
+  arr.splice(idx, 1);
+  ecrireCorbeille(arr);
+  if (typeof toastTheme === 'function') toastTheme('Supprimé définitivement.', 'ok');
+  ouvrirCorbeillePerso();
+};
+
+window.viderCorbeillePerso = async () => {
+  const ok = typeof modaleTheme === 'function' ? await modaleTheme('Vider toute la corbeille personnelle ?', true) : confirm('Vider la corbeille ?');
+  if (!ok) return;
+  ecrireCorbeille([]);
+  if (typeof toastTheme === 'function') toastTheme('Corbeille vidée.', 'ok');
+  ouvrirCorbeillePerso();
+};
+
+if (typeof window.suppr === 'function') {
+  const supprOrig = window.suppr;
+  window.suppr = async id => {
+    const c = (window.C || []).find(x => Number(x.id) === Number(id));
+    if (c) window.ajouterCorbeillePerso({ kind: 'cours', titre: c.titre, payload: c });
+    return supprOrig(id);
+  };
+}
+if (typeof window.supprimerDocument === 'function') {
+  const supprDocOrig = window.supprimerDocument;
+  window.supprimerDocument = async id => {
+    const d = (window.D || []).find(x => Number(x.id) === Number(id));
+    if (d) window.ajouterCorbeillePerso({ kind: 'document', titre: d.titre, payload: d });
+    return supprDocOrig(id);
+  };
+}
+
+const injecterBoutonCorbeille = () => {
+  const hist = document.querySelector('#historiqueImports')?.closest('details, .c');
+  if (hist && !document.getElementById('btnCorbeillePerso')) {
+    const nb = lireCorbeille().length;
+    hist.insertAdjacentHTML('afterend', `<div class="c"><button type="button" class="q" id="btnCorbeillePerso" onclick="ouvrirCorbeillePerso()">🗑️ Ma corbeille personnelle (${nb})</button></div>`);
+  }
+};
+new MutationObserver(injecterBoutonCorbeille).observe(document.getElementById('m') || document.body, { childList: true, subtree: true });
+})();
+</script>
 </body>
 </html>
