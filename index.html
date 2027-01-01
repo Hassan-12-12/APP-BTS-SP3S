@@ -187,7 +187,6 @@ nav button svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.6;fill:
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-
 window.addEventListener('error',e=>{
  const box=document.getElementById('errDebug')||Object.assign(document.createElement('pre'),{
   id:'errDebug',
@@ -918,7 +917,6 @@ enhanceView=()=>{
  }
  vue0();
 };
-if($('m').querySelector('.ring'))accueil();
 })();
 </script>
 <script>
@@ -1092,7 +1090,6 @@ const bouton=()=>{if(!$('m').querySelector('.theme'))$('m').insertAdjacentHTML('
 const vue5=enhanceView;enhanceView=()=>{bouton();vue5()};
 bouton();
 
-let histo=localStorage.getItem('histoMasque')==='1';
 const etapes=()=>{const n=!imports.length?0:imports.some(d=>d.preview&&!d.done)?2:1;document.querySelectorAll('.etapes span').forEach((e,i)=>e.classList.toggle('actif',i===n))};
 const cours5=cours,rendu5=renduImport,analyse5=analyserImports,valide5=validerImports;
 cours=()=>{
@@ -1100,7 +1097,6 @@ cours=()=>{
  const titre=$('m').querySelector('h1');
  titre.previousElementSibling?.classList.contains('badge')&&titre.previousElementSibling.remove();
  titre.outerHTML=`<div class="hero-cours"><h1>Mes cours 📚</h1><p>${C.length} fiche(s) prêtes à réviser. Ajoutes-en une nouvelle !</p></div>`;
- const zone=$('fi').closest('.c');
  $('fi').insertAdjacentHTML('beforebegin','<div class="etapes"><span>1. Déposer</span><span>2. Analyser</span><span>3. Valider</span></div><button type="button" class="zone" id="zone"><b>📥</b>Touche ici ou glisse tes fichiers<br><small>PDF, Word, TXT ou ZIP</small></button>');
  const z=$('zone');z.onclick=()=>$('fi').click();
  z.ondragover=e=>{e.preventDefault();z.classList.add('survol')};
@@ -1110,6 +1106,13 @@ cours=()=>{
  if(f)$('listeBibli').insertAdjacentHTML('beforebegin',`<div class="puces">${[['','Tout'],['1','Bloc 1'],['2','Bloc 2'],['3','Bloc 3'],['4','Bloc 4'],['CG','Culture G'],['AN','Anglais']].map(([v,n])=>`<button type="button" data-v="${v}" class="${f.value===v?'on':''}" style="${teinte(v)}" onclick="puce('${v}')">${n}</button>`).join('')}</div>`);
  const h=$('historiqueImports'),carteH=h.closest('.c'),dh=document.createElement('details');dh.className='c';dh.innerHTML='<summary>Historique des imports</summary>';dh.append(h);carteH.replaceWith(dh);
  etapes();
+};
+window.puce=v=>{
+ const f=$('filtreBloc');if(!f)return;
+ f.value=v;
+ document.querySelectorAll('.puces button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ if($('listeBibli')?.style.display==='none')basculerFiches();
+ afficherBibliotheque($('rechercheBibli')?.value||'');
 };
 renduImport=()=>{rendu5();etapes()};
 analyserImports=async b=>{const z=$('fi')?.closest('.c');z?.classList.add('encours');try{await analyse5(b)}finally{z?.classList.remove('encours')}};
@@ -1341,7 +1344,6 @@ enhanceView=()=>{
  }
  vue10();
 };
-if($('m').querySelector('.ring'))accueil();
 })();
 </script>
 <style>
@@ -1450,7 +1452,6 @@ enhanceView=()=>{
  m.querySelector('.bento')?.classList.add('accueil-actions');
  m.querySelectorAll('.actions button').forEach(b=>{if(b.childNodes.length>1)b.firstChild.remove()});
 };
-if($('m').querySelector('.ring'))accueil();
 })();
 </script>
 <style>
@@ -1548,7 +1549,7 @@ enhanceView=()=>{
  if($('identifiant')&&$('loginMsg')&&!$('m').querySelector('.aide-mdp'))$('loginMsg').insertAdjacentHTML('beforebegin','<p class="small aide-mdp">Mot de passe oublié ? Demande un mot de passe provisoire à l’administrateur.</p>');
  vue13();
 };
-if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth();
+if($('identifiant'))afficherAuth();
 })();
 </script>
 <script>
@@ -1588,7 +1589,7 @@ enhanceView=()=>{
  }
  equiperMdp(m);
 };
-if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth();
+if($('identifiant'))afficherAuth();
 equiperMdp(document);
 })();
 </script>
@@ -1640,7 +1641,7 @@ enhanceView=()=>{
   sortie.insertAdjacentHTML('beforebegin','<button type="button" class="q ko" onclick="supprimerMonCompte()">Supprimer mon compte</button>');
  }
 };
-if($('m').querySelector('.ring'))accueil();else if($('identifiant'))afficherAuth();
+if($('identifiant'))afficherAuth();
 })();
 </script>
 <script>
@@ -1658,7 +1659,7 @@ const lireHist=()=>{
 const ecrireHist=liste=>{
 const propre=liste.slice(-80);
  try{localStorage.setItem(CLE_HIST,JSON.stringify(propre));}catch{}
- if(window.S){S.chatIA=propre;if(typeof sauver==='function')sauver();}
+ if(window.S){S.chatIA=propre;if(typeof sync==='function')sync();}
 };
 const lireConvsReplie=()=>{
  try{return JSON.parse(localStorage.getItem(CLE_CONV_REPLIE)||'{}');}catch{return{};}
@@ -1825,7 +1826,6 @@ const equiper=()=>{
  });
 };
 equiper();
-new MutationObserver(equiper).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 <style>
@@ -1947,7 +1947,6 @@ enhanceView=()=>{
  ring.closest('.c').before(bloc);
  attacherAppuiLong(bloc.querySelector('#avatarTT'));
 };
-if(document.querySelector('#m .ring')&&typeof accueil==='function')accueil();
 })();
 </script>
 <style>
@@ -2070,7 +2069,6 @@ if(typeof vueCal==='function'){
  };
 }
 nettoyerAccueil();
-new MutationObserver(nettoyerAccueil).observe(document.getElementById('m')||document.body,{childList:true,subtree:true});
 })();
 </script>
 <style>
@@ -2188,8 +2186,14 @@ const equiperRappel=()=>{
  window.syncChampDateRappel();
 };
 
+const vueRappel=window.enhanceView;
+if(typeof vueRappel==='function'){
+ window.enhanceView=()=>{
+  vueRappel();
+  equiperRappel();
+ };
+}
 equiperRappel();
-new MutationObserver(equiperRappel).observe(document.getElementById('m')||document.body,{childList:true,subtree:true});
 })();
 </script>
 <style>
@@ -2209,8 +2213,14 @@ const corrigerConfirmez=()=>{
   }
  });
 };
+const vueConf=window.enhanceView;
+if(typeof vueConf==='function'){
+ window.enhanceView=()=>{
+  vueConf();
+  corrigerConfirmez();
+ };
+}
 corrigerConfirmez();
-new MutationObserver(corrigerConfirmez).observe(document.getElementById('m')||document.body,{childList:true,subtree:true});
 })();
 </script>
 <style>
@@ -2223,159 +2233,5 @@ new MutationObserver(corrigerConfirmez).observe(document.getElementById('m')||do
 #m #listeBibli .course-card{border-color:color-mix(in srgb,var(--k,var(--primary)) 28%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--k,var(--primary)) 16%,var(--surface)),var(--surface) 66%)}
 #m #historiqueImports{background:linear-gradient(160deg,color-mix(in srgb,var(--warning) 8%,var(--surface)),var(--surface) 70%);border-radius:14px;padding:10px 12px}
 </style>
- <script>
-(()=>{
-const $ = id => document.getElementById(id);
-const esc = s => typeof H==='function' ? H(s) : String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-
-// 1. Correctif ReferenceError: puce is not defined
-window.puce = v => {
-  const f = $('filtreBloc');
-  if (f) {
-    f.value = v;
-    if (typeof afficherBibliotheque === 'function') afficherBibliotheque($('rechercheBibli')?.value || '');
-  }
-  document.querySelectorAll('.puces button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-};
-
-// 2. Bouton clair/sombre visible aussi sur l'écran de connexion
-const styleLoginTheme = document.createElement('style');
-styleLoginTheme.textContent = `
-  body:not(.connecte) .theme { display: inline-flex !important; position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); right: 16px; z-index: 60; float: none; }
-  body:not(.connecte) .article { padding-top: 44px; }
-`;
-document.head.appendChild(styleLoginTheme);
-
-const appliquerThemeGlobal = () => {
-  const t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  document.documentElement.dataset.theme = t;
-  document.querySelectorAll('.theme').forEach(b => { b.textContent = t === 'dark' ? '☀️ Clair' : '🌙 Sombre'; });
-};
-appliquerThemeGlobal();
-new MutationObserver(appliquerThemeGlobal).observe(document.body, { childList: true, subtree: true });
-
-// 3. Corbeille personnelle par utilisateur
-const cleCorbeille = () => `corbeille_${String(window.moi?.prenom || 'anon').trim().toLowerCase()}`;
-const lireCorbeille = () => {
-  try { return JSON.parse(localStorage.getItem(cleCorbeille()) || '[]'); } catch { return []; }
-};
-const ecrireCorbeille = arr => {
-  try { localStorage.setItem(cleCorbeille(), JSON.stringify(arr.slice(0, 100))); } catch {}
-};
-window.ajouterCorbeillePerso = item => {
-  const arr = lireCorbeille();
-  arr.unshift({ ...item, supprimeLe: new Date().toISOString() });
-  ecrireCorbeille(arr);
-};
-
-window.ouvrirCorbeillePerso = () => {
-  const items = lireCorbeille();
-  const html = items.length
-    ? items.map((it, idx) => `
-        <div class="util-ligne">
-          <div>
-            <strong>${esc(it.titre || 'Document sans titre')}</strong>
-            <span class="badge">${it.kind === 'cours' ? 'Fiche' : 'Document'}</span><br>
-            <small>Supprimé le ${new Date(it.supprimeLe).toLocaleString('fr-FR')}</small>
-          </div>
-          <div class="util-actions">
-            <button type="button" class="p" onclick="restaurerCorbeille(${idx})">Restaurer</button>
-            <button type="button" class="ko" onclick="supprimerCorbeilleDef(${idx})">Supprimer définitivement</button>
-          </div>
-        </div>
-      `).join('')
-    : '<p class="small">Votre corbeille personnelle est vide.</p>';
-
-  if (typeof show === 'function') {
-    show(`<div class="article">
-      <button type="button" class="q" onclick="cours()">← Retour à la bibliothèque</button>
-      <h1>🗑️ Ma corbeille personnelle</h1>
-      <p class="small">Les éléments supprimés par erreur restent ici pour que vous puissiez les récupérer.</p>
-      <div class="c">${html}</div>
-      ${items.length ? '<button type="button" class="ko" onclick="viderCorbeillePerso()">Vider la corbeille</button>' : ''}
-    </div>`);
-  }
-};
-
-window.restaurerCorbeille = async idx => {
-  const arr = lireCorbeille();
-  const it = arr[idx];
-  if (!it) return;
-  try {
-    if (it.payload && typeof api === 'function') {
-      if (it.kind === 'cours') {
-        await api('ajouter', {
-          sous_bloc: it.payload.sous_bloc || '1.1',
-          titre: it.payload.titre || it.titre,
-          texte: it.payload.fiche?.texte_source || JSON.stringify(it.payload.fiche || {}),
-          consigne: it.payload.fiche?.consigne || '',
-          prive: Boolean(it.payload.fiche?.prive)
-        });
-      } else {
-        await api('valider_import', {
-          type_document: it.payload.type_document || 'complement',
-          titre: it.payload.titre || it.titre,
-          sous_bloc: it.payload.sous_bloc || '1.1',
-          prive: Boolean(it.payload.prive),
-          texte: it.payload.texte_source || it.titre,
-          fichier_nom: it.payload.fichier_nom || it.titre
-        });
-      }
-      if (typeof charger === 'function') await charger();
-    }
-    arr.splice(idx, 1);
-    ecrireCorbeille(arr);
-    if (typeof toastTheme === 'function') toastTheme('Élément restauré.', 'ok');
-    ouvrirCorbeillePerso();
-  } catch (e) {
-    if (typeof toastTheme === 'function') toastTheme(e.message || 'Restauration impossible', 'ko');
-  }
-};
-
-window.supprimerCorbeilleDef = async idx => {
-  const ok = typeof modaleTheme === 'function' ? await modaleTheme('Supprimer définitivement cet élément de la corbeille ?', true) : confirm('Supprimer définitivement ?');
-  if (!ok) return;
-  const arr = lireCorbeille();
-  arr.splice(idx, 1);
-  ecrireCorbeille(arr);
-  if (typeof toastTheme === 'function') toastTheme('Supprimé définitivement.', 'ok');
-  ouvrirCorbeillePerso();
-};
-
-window.viderCorbeillePerso = async () => {
-  const ok = typeof modaleTheme === 'function' ? await modaleTheme('Vider toute la corbeille personnelle ?', true) : confirm('Vider la corbeille ?');
-  if (!ok) return;
-  ecrireCorbeille([]);
-  if (typeof toastTheme === 'function') toastTheme('Corbeille vidée.', 'ok');
-  ouvrirCorbeillePerso();
-};
-
-if (typeof window.suppr === 'function') {
-  const supprOrig = window.suppr;
-  window.suppr = async id => {
-    const c = (window.C || []).find(x => Number(x.id) === Number(id));
-    if (c) window.ajouterCorbeillePerso({ kind: 'cours', titre: c.titre, payload: c });
-    return supprOrig(id);
-  };
-}
-if (typeof window.supprimerDocument === 'function') {
-  const supprDocOrig = window.supprimerDocument;
-  window.supprimerDocument = async id => {
-    const d = (window.D || []).find(x => Number(x.id) === Number(id));
-    if (d) window.ajouterCorbeillePerso({ kind: 'document', titre: d.titre, payload: d });
-    return supprDocOrig(id);
-  };
-}
-
-const injecterBoutonCorbeille = () => {
-  const hist = document.querySelector('#historiqueImports')?.closest('details, .c');
-  if (hist && !document.getElementById('btnCorbeillePerso')) {
-    const nb = lireCorbeille().length;
-    hist.insertAdjacentHTML('afterend', `<div class="c"><button type="button" class="q" id="btnCorbeillePerso" onclick="ouvrirCorbeillePerso()">🗑️ Ma corbeille personnelle (${nb})</button></div>`);
-  }
-};
-new MutationObserver(injecterBoutonCorbeille).observe(document.getElementById('m') || document.body, { childList: true, subtree: true });
-})();
-</script>
 </body>
 </html>
