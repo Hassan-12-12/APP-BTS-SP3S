@@ -10,45 +10,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script>
-(()=>{
- const CLE_THEME='theme';
- const CLE_THEME_PAR_UTIL='bts_sp3s_theme_user_v1';
- const racine=document.documentElement;
- const lireMap=()=>{try{return JSON.parse(localStorage.getItem(CLE_THEME_PAR_UTIL)||'{}')||{}}catch{return{}}};
- const lireDernier=()=>{
-  const map=lireMap();
-  if(map._dernier==='light'||map._dernier==='dark')return map._dernier;
-  try{
-   const t=localStorage.getItem(CLE_THEME);
-   if(t==='light'||t==='dark')return t;
-  }catch{}
-  return (window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
- };
- const initial=lireDernier();
- racine.dataset.theme=initial;
- window.__BTS_THEME__={
-  get:()=>racine.dataset.theme||initial,
-  set:(t,userKey='')=>{
-   if(t!=='light'&&t!=='dark')return;
-   racine.dataset.theme=t;
-   try{localStorage.setItem(CLE_THEME,t)}catch{}
-   const map=lireMap();
-   map._dernier=t;
-   if(userKey)map[String(userKey).trim().toLowerCase()]=t;
-   try{localStorage.setItem(CLE_THEME_PAR_UTIL,JSON.stringify(map))}catch{}
-  },
-  applyForUser:(userKey)=>{
-   const map=lireMap();
-   const k=String(userKey||'').trim().toLowerCase();
-   const choisi=(k&&map[k])||map._dernier||lireDernier();
-   racine.dataset.theme=choisi;
-   try{localStorage.setItem(CLE_THEME,choisi)}catch{}
-   return choisi;
-  }
- };
-})();
-</script>
 <style>
 :root{
  color-scheme:light;
@@ -258,39 +219,6 @@ const H=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 const teinte=sb=>`--k:var(--${/^[1-4]/.test(sb)?'b'+sb[0]:'bg'})`;
 const calme=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const DUREE_SESSION_MS=60*60*1000;
-const CLE_ACTIVITE='bts_sp3s_derniere_activite_v1';
-const marquerActivite=()=>{
- try{
-  if(moi?.prenom&&moi?.mdp)localStorage.setItem(CLE_ACTIVITE,String(Date.now()));
- }catch{}
-};
-const lireDerniereActivite=()=>{
- try{
-  const v=Number(localStorage.getItem(CLE_ACTIVITE)||'0');
-  return Number.isFinite(v)?v:0;
- }catch{return 0}
-};
-const sessionExpiree=()=>{
- const derniere=lireDerniereActivite();
- if(!derniere)return false;
- return (Date.now()-derniere)>DUREE_SESSION_MS;
-};
-const sauvegarderSession=()=>{
- try{
-  if(moi?.prenom&&moi?.mdp){
-   localStorage.setItem('moi',JSON.stringify(moi));
-   localStorage.setItem(CLE_ACTIVITE,String(Date.now()));
-  }
- }catch{}
-};
-const effacerSession=()=>{
- try{
-  localStorage.removeItem('moi');
-  localStorage.removeItem(CLE_ACTIVITE);
- }catch{}
-};
-
 window.toastTheme=(message,type='info')=>{
  const wrap=$('toastWrap');if(!wrap)return;
  const el=document.createElement('div');
@@ -347,7 +275,7 @@ function enhanceView(){
   e.target.classList.add('is-visible');animer(e.target);revealObserver.unobserve(e.target);
   setTimeout(()=>{e.target.classList.remove('reveal','is-visible');e.target.style.transitionDelay=''},900);
  }),{threshold:0,rootMargin:'0px 0px -30px 0px'});
- cibles.forEach((el,i)=>{el.classList.add('reveal');el.style.transitionDelay=(i%4)*60+'ms';revealObserver.observe(e.target=el)});
+ cibles.forEach((el,i)=>{el.classList.add('reveal');el.style.transitionDelay=(i%4)*60+'ms';revealObserver.observe(el)});
  root.querySelectorAll('.piste').forEach(p=>{if(!p.closest('.reveal'))animer(p.parentElement)});
  updateReadProgress();
 }
@@ -374,12 +302,6 @@ let admin=false,minuteur,micro,texteAnglais='',discussion=[],cacheUsers=[];
 const peutSupprimer=(prive,auteur)=>admin||(Boolean(prive)&&auteur===moi.prenom);
 
 try{const sauvegarde=JSON.parse(localStorage.getItem('moi')||'null');moi=sauvegarde&&typeof sauvegarde==='object'?{prenom:String(sauvegarde.prenom||'').trim().toLowerCase(),mdp:String(sauvegarde.mdp||'')}:{}}catch(e){moi={}}
-if(moi.prenom&&moi.mdp&&sessionExpiree()){
- moi={};
- effacerSession();
-}
-if(moi.prenom){window.__BTS_THEME__?.applyForUser(moi.prenom)}
-
 async function api(action,o={}){
  const r=await fetch('/api/app',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...moi,...o})});
  const d=await r.json().catch(()=>({erreur:'Le serveur ne répond pas'}));
@@ -387,7 +309,6 @@ async function api(action,o={}){
  return d;
 }
 function sync(){
- marquerActivite();
  file=file.then(()=>api('suivi',{data:S})).then(()=>etatCopie('Copie enregistrée'),()=>etatCopie('Pas encore enregistrée en ligne, gardée sur cet appareil'));
  return file;
 }
@@ -398,10 +319,7 @@ async function charger(){
  const d=await api('charger');
  C=d.cours;D=d.bibliotheque||[];L=d.imports||[];admin=!!d.admin;S={...vide(),...d.suivi};
  try{const l=JSON.parse(localStorage.getItem(cleLocale()));if(l&&l.maj>(S.casEnCours?.maj||0)){S.casEnCours=l;sync()}}catch(e){}
- prete=true;
- window.__BTS_THEME__?.applyForUser(moi.prenom);
- sauvegarderSession();
- majNavigation();
+ prete=true;majNavigation();
 }
 function login(msg=''){prete=false;majNavigation();setActive('');authMode='connexion';afficherAuth(msg)}
 function afficherAuth(msg=''){
@@ -429,9 +347,8 @@ async function entrer(){
  const prenom=$('identifiant').value.trim().toLowerCase(),mdp=$('mdp').value;
  if(!prenom||!mdp){$('loginMsg').textContent='Renseigne ton identifiant et ton mot de passe personnel.';return}
  moi={prenom,mdp};
- window.__BTS_THEME__?.applyForUser(prenom);
  const b=document.querySelector('form button[type="submit"]');if(b){b.disabled=true;b.textContent='Connexion…'}
- try{await charger();sauvegarderSession();accueil()}
+ try{await charger();localStorage.setItem('moi',JSON.stringify(moi));accueil()}
  catch(e){moi={};$('loginMsg').textContent=e.message;if(b){b.disabled=false;b.textContent='Se connecter'}}
 }
 async function inscrire(){
@@ -440,13 +357,11 @@ async function inscrire(){
  const b=document.querySelector('form button[type="submit"]');if(b){b.disabled=true;b.textContent='Création en cours…'}
  try{
   await api('inscrire',{prenom,mdp,code});
-  moi={prenom,mdp};
-  window.__BTS_THEME__?.applyForUser(prenom);
-  sauvegarderSession();
+  moi={prenom,mdp};localStorage.setItem('moi',JSON.stringify(moi));
   await charger();accueil();
  }catch(e){$('loginMsg').textContent=e.message;if(b){b.disabled=false;b.textContent='Créer mon espace'}}
 }
-function sortir(){discussion=[];effacerSession();moi={};admin=false;prete=false;S=vide();C=[];majNavigation();login()}
+function sortir(){discussion=[];localStorage.removeItem('moi');moi={};admin=false;prete=false;S=vide();C=[];majNavigation();login()}
 async function changerProfil(){
  const ok=typeof modaleTheme==='function'?await modaleTheme('Te déconnecter pour changer de profil ?',true):confirm('Te déconnecter pour changer de profil ?');
  if(ok)sortir();
@@ -461,33 +376,6 @@ function majNavigation(){
  const k=S.casEnCours;$('casDot').hidden=!(k&&!k.correction);
 }
 setInterval(()=>{if(prete&&!document.hidden){S.min[jour()]=(S.min[jour()]||0)+1;sync()}},60000);
-
-const verifierExpirationSession=()=>{
- if(!prete||!moi?.prenom||!moi?.mdp)return;
- if(sessionExpiree()){
-  toastTheme('Session expirée après 1 heure d’inactivité. Reconnecte-toi.','info');
-  sortir();
- }
-};
-document.addEventListener('visibilitychange',()=>{
- if(document.hidden){
-  if(prete&&moi?.prenom&&moi?.mdp)marquerActivite();
-  if(attente){clearTimeout(attente);attente=null;sync()}
- }else{
-  verifierExpirationSession();
- }
-});
-window.addEventListener('pageshow',()=>verifierExpirationSession());
-window.addEventListener('focus',()=>verifierExpirationSession());
-['pointerdown','keydown'].forEach(evt=>{
- document.addEventListener(evt,()=>{
-  if(prete&&moi?.prenom&&moi?.mdp){
-   if(sessionExpiree())verifierExpirationSession();
-   else marquerActivite();
-  }
- },{passive:true});
-});
-
 const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
 const tous=(cle,f='')=>C.filter(c=>c.sous_bloc.startsWith(f)).flatMap(c=>[].concat(c.fiche[cle]||[]).map((x,i)=>({...x,id:c.id+'-'+i,sb:c.sous_bloc})));
 const bandeau=()=>{
@@ -496,7 +384,6 @@ const bandeau=()=>{
 };
 function accueil(){
  setActive('accueil');if(!prete)return login();
- marquerActivite();
  const q=tous('qcm'),min=S.min[jour()]||0,memorisees=Object.values(S.f).filter(Boolean).length;
  const faibles=Object.keys(SB).map(k=>{const v=q.filter(x=>x.sb===k&&x.id in S.q);return{k,n:v.length,p:Math.round(100*v.filter(x=>S.q[x.id]).length/v.length)}}).filter(x=>x.n).sort((a,b)=>a.p-b.p);
  const circ=276.46,offset=circ*(1-Math.min(60,min)/60);
@@ -798,6 +685,7 @@ function saisie(){
  S.casEnCours.brouillon=$('rep').value;S.casEnCours.maj=Date.now();garderLocal();etatCopie('Enregistrement…');
  clearTimeout(attente);attente=setTimeout(()=>{attente=null;sync()},1000);
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&attente){clearTimeout(attente);attente=null;sync()}});
 function correction(c){
  if(!c)return'';
  return`<div class="c"><h2>Note indicative : ${H(c.note_estimee)}</h2></div>`+
@@ -880,7 +768,7 @@ async function demander(b){
   if($('fil'))assistant();
  }catch(e){toastTheme(e.message,'ko');b.disabled=false;b.textContent='Envoyer'}
 }
-if(moi.prenom&&moi.mdp&&!sessionExpiree())charger().then(accueil,e=>{moi={};effacerSession();login(e.message)});else login();
+if(moi.prenom&&moi.mdp)charger().then(accueil,e=>{moi={};localStorage.removeItem('moi');login(e.message)});else login();
 </script>
 <style>
 .retour{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:30;margin-bottom:12px;font-weight:600}
@@ -1219,20 +1107,11 @@ cours=()=>{
 <script>
 (()=>{
 const racine=document.documentElement;
-let theme=window.__BTS_THEME__?.get()||'light';
+let theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 const libelle=()=>theme==='dark'?'☀️ Clair':'🌙 Sombre';
-window.changerTheme=b=>{
- theme=theme==='dark'?'light':'dark';
- window.__BTS_THEME__?.set(theme,window.moi?.prenom||'');
- racine.dataset.theme=theme;
- if(b)b.textContent=libelle();
- marquerActivite();
-};
-const bouton=()=>{
- theme=window.__BTS_THEME__?.get()||racine.dataset.theme||'light';
- if(!$('m').querySelector('.theme'))$('m').insertAdjacentHTML('afterbegin',`<button type="button" class="theme" onclick="changerTheme(this)">${libelle()}</button>`);
- else $('m').querySelector('.theme').textContent=libelle();
-};
+racine.dataset.theme=theme;
+window.changerTheme=b=>{theme=theme==='dark'?'light':'dark';racine.dataset.theme=theme;localStorage.setItem('theme',theme);b.textContent=libelle()};
+const bouton=()=>{if(!$('m').querySelector('.theme'))$('m').insertAdjacentHTML('afterbegin',`<button type="button" class="theme" onclick="changerTheme(this)">${libelle()}</button>`)};
 const vue5=enhanceView;enhanceView=()=>{vue5();bouton()};
 
 const etapes=()=>{const n=!imports.length?0:imports.some(d=>d.preview&&!d.done)?2:1;document.querySelectorAll('.etapes span').forEach((e,i)=>e.classList.toggle('actif',i===n))};
@@ -1666,7 +1545,7 @@ window.validerMonMdpPerso=async b=>{
  try{
   await file;
   await api('changer_mdp',{nouveau});
-  moi.mdp=nouveau;sauvegarderSession();
+  moi.mdp=nouveau;localStorage.setItem('moi',JSON.stringify(moi));
   toastTheme('Ton mot de passe a été mis à jour.','ok');accueil();
  }catch(e){toastTheme(e.message,'ko');b.disabled=false}
 };
@@ -1679,7 +1558,7 @@ window.validerMdp=async b=>{
  try{
   await file;
   await api(admin?'reinit_mdp':'changer_mdp',{nouveau,cible});
-  if(!admin){moi.mdp=nouveau;sauvegarderSession()}
+  if(!admin){moi.mdp=nouveau;localStorage.setItem('moi',JSON.stringify(moi))}
   toastTheme('Mot de passe enregistré.','ok');accueil();
  }catch(e){toastTheme(e.message,'ko');b.disabled=false}
 };
@@ -1714,7 +1593,7 @@ window.recuperer=async b=>{
  b.disabled=true;
  try{
   const r=await api('recuperer',{prenom,secours:$('oCode').value,nouveau});
-  moi={prenom,mdp:nouveau};sauvegarderSession();
+  moi={prenom,mdp:nouveau};localStorage.setItem('moi',JSON.stringify(moi));
   await charger();montrer(r.secours);
  }catch(e){toastTheme(e.message,'ko');b.disabled=false}
 };
@@ -2378,235 +2257,350 @@ corrigerConfirmez();
 #m #listeBibli .course-card{border-color:color-mix(in srgb,var(--k,var(--primary)) 28%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--k,var(--primary)) 16%,var(--surface)),var(--surface) 66%)}
 #m #historiqueImports{background:linear-gradient(160deg,color-mix(in srgb,var(--warning) 8%,var(--surface)),var(--surface) 70%);border-radius:14px;padding:10px 12px}
 </style>
-<style id="theme-login-fix">
- body:not(.connecte) .theme {
-   display: inline-flex !important;
-   position: static;
-   float: right;
-   margin: calc(8px + env(safe-area-inset-top, 0px)) 0 10px 10px;
-   z-index: 5;
- }
- body:not(.connecte) .article {
-   padding-top: 8px;
- }
+ <style id="theme-login-fix">
+  body:not(.connecte) .theme {
+    display: inline-flex !important;
+    position: static;
+    float: right;
+    margin: calc(8px + env(safe-area-inset-top, 0px)) 0 10px 10px;
+    z-index: 5;
+  }
+  body:not(.connecte) .article {
+    padding-top: 8px;
+  }
+</style>
+<style>
+.corbeille-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.corbeille-voile{position:fixed;inset:0;z-index:180;display:grid;place-items:center;padding:18px;background:rgba(10,12,24,.68);backdrop-filter:blur(5px)}
+.corbeille-carte{width:min(100%,680px);max-height:86vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow)}
+.corbeille-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.corbeille-item:last-child{border-bottom:0}
+.corbeille-actions{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 
-<!-- ===================== CORBEILLE INTÉGRÉE ===================== -->
-<style id="corbeille-style">
-.corbeille-barre{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 8px}
-.corbeille-carte{border-left:5px solid var(--warning)}
-.corbeille-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}
-.corbeille-actions{display:flex;flex-wrap:wrap;gap:8px}
-.corbeille-vide{text-align:center;color:var(--muted)}
-</style>
-<script id="corbeille-script">
+<script>
 (()=>{
-const JOURS_RETENTION=30;
-const DUREE_RETENTION_MS=JOURS_RETENTION*864e5;
-const CLE_CORBEILLE_PREFIX='bts_sp3s_corbeille_v1_';
+const INACTIVITY_MS = 15 * 60 * 1000; // 15 minutes
+const CLE_FERMETURE = 'bts_sp3s_ferme_at_v1';
+const CLE_ACTIF = 'bts_sp3s_actif_at_v1';
+const CLE_CORBEILLE_PREFIX = 'bts_sp3s_corbeille_v1_';
 
-const cleCorbeille=()=>{
- const u=String(window.moi?.prenom||'anon').trim().toLowerCase()||'anon';
- return CLE_CORBEILLE_PREFIX+u;
+const getMoi = () => (typeof moi !== 'undefined' && moi) ? moi : (window.moi || {});
+const getC = () => (typeof C !== 'undefined' && Array.isArray(C)) ? C : (window.C || []);
+const getD = () => (typeof D !== 'undefined' && Array.isArray(D)) ? D : (window.D || []);
+const estPrete = () => (typeof prete !== 'undefined' ? prete : Boolean(window.prete));
+
+const cleCorbeille = () => {
+ const p = String(getMoi().prenom || 'anon').trim().toLowerCase() || 'anon';
+ return CLE_CORBEILLE_PREFIX + p;
 };
 
-const lireCorbeille=()=>{
- try{
-  const raw=JSON.parse(localStorage.getItem(cleCorbeille())||'[]');
-  return Array.isArray(raw)?raw:[];
- }catch{return[]}
+const lireCorbeille = () => {
+ try {
+  const raw = localStorage.getItem(cleCorbeille());
+  const arr = raw ? JSON.parse(raw) : [];
+  return Array.isArray(arr) ? arr : [];
+ } catch { return []; }
 };
 
-const ecrireCorbeille=liste=>{
- try{localStorage.setItem(cleCorbeille(),JSON.stringify(liste))}catch(e){console.warn('Corbeille save:',e)}
+const ecrireCorbeille = (liste) => {
+ try { localStorage.setItem(cleCorbeille(), JSON.stringify(liste.slice(0, 100))); } catch {}
 };
 
-const purgerCorbeilleExpiree=()=>{
- const maintenant=Date.now();
- const liste=lireCorbeille();
- const gardes=liste.filter(x=>(maintenant-(x.supprimeLe||0))<DUREE_RETENTION_MS);
- if(gardes.length!==liste.length)ecrireCorbeille(gardes);
- return gardes;
+const marquerActivite = () => {
+ const m = getMoi();
+ if (!m.prenom || !m.mdp) return;
+ try {
+  const now = String(Date.now());
+  localStorage.setItem(CLE_ACTIF, now);
+  localStorage.removeItem(CLE_FERMETURE);
+ } catch {}
 };
 
-const joursRestants=item=>{
- const elapsed=Date.now()-(item.supprimeLe||Date.now());
- return Math.max(0,Math.ceil((DUREE_RETENTION_MS-elapsed)/864e5));
+const marquerFermeture = () => {
+ const m = getMoi();
+ if (!m.prenom || !m.mdp) return;
+ try {
+  localStorage.setItem(CLE_FERMETURE, String(Date.now()));
+ } catch {}
 };
 
-const ajouterDansCorbeille=(kind,item,extra={})=>{
- const liste=purgerCorbeilleExpiree();
- const entree={
-  uid:kind+'_'+item.id+'_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),
-  kind,
-  id:item.id,
-  titre:item.titre||'Sans titre',
-  sous_bloc:item.sous_bloc||item.bloc||'',
-  type_document:item.type_document||item.type||'cours',
-  fichier_nom:item.fichier_nom||item.fichier||'',
-  prive:Boolean(item.prive),
-  auteur:item.auteur||window.moi?.prenom||'',
-  supprimeLe:Date.now(),
-  snapshot:JSON.parse(JSON.stringify(item)),
-  ...extra
- };
- liste.unshift(entree);
- ecrireCorbeille(liste);
- return entree;
-};
-
-const retirerDeCorbeille=uid=>{
- const liste=lireCorbeille().filter(x=>x.uid!==uid);
- ecrireCorbeille(liste);
-};
-
-// Interception des suppressions unitaires (cours / documents) avec mise en corbeille
-const supprOrig=window.suppr;
-window.suppr=async id=>{
- const idx=Array.isArray(window.C)?C.findIndex(c=>Number(c.id)===Number(id)):-1;
- const cible=idx>=0?C[idx]:null;
- if(!await modaleTheme('Déplacer ce cours dans la corbeille (conservé 30 jours) ?',true))return;
- try{
-  if(cible){
-   const perso=typeof lirePersoFicheShared==='function'?lirePersoFicheShared(cible.id):null;
-   ajouterDansCorbeille('cours',{...cible,perso});
-  }
-  await api('supprimer',{id});
-  await charger();
-  toastTheme('Cours déplacé dans la corbeille.','ok');
-  if(typeof cours==='function')cours();
- }catch(e){
-  if(typeof supprOrig==='function')return supprOrig(id);
-  toastTheme(e.message,'ko');
- }
-};
-
-const supprimerDocumentOrig=window.supprimerDocument;
-window.supprimerDocument=async id=>{
- const cible=Array.isArray(window.D)?D.find(d=>Number(d.id)===Number(id)):null;
- if(!await modaleTheme('Déplacer ce document dans la corbeille (conservé 30 jours) ?',true))return;
- try{
-  if(cible)ajouterDansCorbeille('document',cible);
-  await api('supprimer_document',{id});
-  await charger();
-  toastTheme('Document déplacé dans la corbeille.','ok');
-  if(typeof cours==='function')cours();
- }catch(e){
-  if(typeof supprimerDocumentOrig==='function')return supprimerDocumentOrig(id);
-  toastTheme(e.message,'ko');
- }
-};
-
-// Restauration d'un élément de la corbeille
-window.restaurerCorbeille=async uid=>{
- const liste=purgerCorbeilleExpiree();
- const item=liste.find(x=>x.uid===uid);
- if(!item)return toastTheme('Élément introuvable dans la corbeille.','ko');
- try{
-  if(item.kind==='cours'){
-   const snap=item.snapshot||{};
-   const fiche=snap.fiche||{};
-   await api('valider_import',{
-    type_document:'cours',
-    titre:item.titre,
-    sous_bloc:item.sous_bloc||'',
-    consigne:'',
-    prive:Boolean(item.prive),
-    texte:fiche.texte_source||'',
-    fichier_nom:item.fichier_nom||'',
-    fiche
-   });
-   if(snap.perso&&typeof sauverPersoFicheShared==='function'){
-    sauverPersoFicheShared(item.id,snap.perso);
+const verifierExpirationInactivite = () => {
+ const m = getMoi();
+ const aUnCompte = Boolean(m.prenom && m.mdp);
+ if (!aUnCompte && !localStorage.getItem('moi')) return false;
+ try {
+  const fermeAt = Number(localStorage.getItem(CLE_FERMETURE) || '0');
+  const actifAt = Number(localStorage.getItem(CLE_ACTIF) || '0');
+  const ref = fermeAt > 0 ? fermeAt : actifAt;
+  if (ref > 0 && (Date.now() - ref) >= INACTIVITY_MS) {
+   if (typeof sortir === 'function') {
+    sortir();
+   } else {
+    localStorage.removeItem('moi');
+    if (typeof moi !== 'undefined') moi = {};
+    if (typeof login === 'function') login();
    }
-  }else{
-   const snap=item.snapshot||{};
-   await api('valider_import',{
-    type_document:item.type_document||'complement',
-    titre:item.titre,
-    sous_bloc:item.sous_bloc||'',
-    consigne:'',
-    prive:Boolean(item.prive),
-    texte:snap.texte||'',
-    fichier_nom:item.fichier_nom||'',
-    fiche:null
-   });
+   localStorage.removeItem(CLE_FERMETURE);
+   localStorage.removeItem(CLE_ACTIF);
+   window.toastTheme?.('Session expirée après 15 min d’inactivité. Reconnecte-toi.', 'info');
+   return true;
   }
-  retirerDeCorbeille(uid);
-  await charger();
-  toastTheme('Élément restauré dans la bibliothèque.','ok');
-  afficherCorbeille();
- }catch(e){
-  toastTheme('Restauration impossible : '+e.message,'ko');
- }
+ } catch {}
+ return false;
 };
 
-window.supprimerDefinitivementCorbeille=async uid=>{
- if(!await modaleTheme('Supprimer définitivement cet élément ? Action irréversible.',true))return;
- retirerDeCorbeille(uid);
- toastTheme('Supprimé définitivement.','ok');
- afficherCorbeille();
-};
+if (!verifierExpirationInactivite()) marquerActivite();
 
-window.viderCorbeille=async()=>{
- const liste=purgerCorbeilleExpiree();
- if(!liste.length)return;
- if(!await modaleTheme(`Vider définitivement la corbeille (${liste.length} élément(s)) ?`,true))return;
- ecrireCorbeille([]);
- toastTheme('Corbeille vidée.','ok');
- afficherCorbeille();
-};
+['pointerdown','keydown','touchstart','scroll'].forEach(ev => {
+ document.addEventListener(ev, () => {
+  if (estPrete() || getMoi().prenom) marquerActivite();
+ }, { passive: true });
+});
 
-window.afficherCorbeille=()=>{
- if(typeof setActive==='function')setActive('cours');
- if(!prete)return login();
- const liste=purgerCorbeilleExpiree();
- show(`<div class="article">
-  <button class="retour" onclick="cours()">← Retour à la bibliothèque</button>
-  <span class="badge">Corbeille</span>
-  <h1>Corbeille (${liste.length})</h1>
-  <p class="small">Les éléments supprimés sont conservés ${JOURS_RETENTION} jours avant suppression automatique.</p>
-  <div class="corbeille-barre">
-   <button type="button" onclick="cours()">Voir la bibliothèque</button>
-   ${liste.length?`<button type="button" class="ko" onclick="viderCorbeille()">Vider la corbeille</button>`:''}
-  </div>
-  ${liste.length?liste.map(x=>{
-   const dateStr=new Date(x.supprimeLe||Date.now()).toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'});
-   const rest=joursRestants(x);
-   return `<div class="c corbeille-carte">
-    <strong>${H(x.titre)}</strong>
-    <div class="corbeille-meta">
-     <span class="badge">${H(x.kind==='cours'?'Fiche de révision':(nomsTypes?.[x.type_document]||x.type_document||'Document'))}</span>
-     ${x.sous_bloc?`<span class="badge">${H(x.sous_bloc)}</span>`:''}
-     <small>Supprimé le ${H(dateStr)} · expire dans ${rest} j</small>
-    </div>
-    <div class="corbeille-actions">
-     <button type="button" class="p" onclick="restaurerCorbeille('${H(x.uid)}')">Restaurer</button>
-     <button type="button" class="ko" onclick="supprimerDefinitivementCorbeille('${H(x.uid)}')">Supprimer définitivement</button>
-    </div>
-   </div>`;
-  }).join(''):'<div class="c corbeille-vide"><p>La corbeille est vide.</p></div>'}
- </div>`);
-};
+document.addEventListener('visibilitychange', () => {
+ if (document.hidden) marquerFermeture();
+ else if (!verifierExpirationInactivite()) marquerActivite();
+});
+addEventListener('pagehide', marquerFermeture);
+addEventListener('beforeunload', marquerFermeture);
+addEventListener('pageshow', () => { if (!verifierExpirationInactivite()) marquerActivite(); });
+addEventListener('focus', () => { if (!verifierExpirationInactivite()) marquerActivite(); });
 
-// Ajout du bouton d'accès à la corbeille dans l'onglet Cours
-const coursCorbeille=window.cours;
-if(typeof coursCorbeille==='function'){
- window.cours=()=>{
-  coursCorbeille();
-  const liste=purgerCorbeilleExpiree();
-  const cible=document.getElementById('barreSel')||document.getElementById('btnMasque')||document.getElementById('listeBibli');
-  if(cible&&!document.getElementById('btnOuvrirCorbeille')){
-   cible.insertAdjacentHTML('beforebegin',`<div style="display:flex;justify-content:flex-end;margin:10px 0">
-    <button type="button" id="btnOuvrirCorbeille" onclick="afficherCorbeille()">🗑️ Corbeille (${liste.length})</button>
-   </div>`);
-  }
+if (typeof entrer === 'function') {
+ const entrerOrig = entrer;
+ entrer = async (...args) => {
+  const res = await entrerOrig(...args);
+  marquerActivite();
+  return res;
+ };
+}
+if (typeof inscrire === 'function') {
+ const inscrireOrig = inscrire;
+ inscrire = async (...args) => {
+  const res = await inscrireOrig(...args);
+  marquerActivite();
+  return res;
  };
 }
 
-// Purge silencieuse au chargement
-purgerCorbeilleExpiree();
+const extraireTexteDocPrive = async (kind, id, item) => {
+ if (kind === 'cours') {
+  const c = getC().find(x => String(x.id) === String(id));
+  let texteSource = c?.fiche?.texte_source || '';
+  if (!texteSource && c?.fiche?.a_texte && typeof api === 'function') {
+   try {
+    const r = await api('texte', { id: c.id });
+    texteSource = r?.texte || '';
+   } catch {}
+  }
+  return {
+   titre: c?.titre || item?.titre || 'Fiche privée',
+   sous_bloc: c?.sous_bloc || item?.bloc || '',
+   prive: true,
+   fichier_nom: c?.fiche?.fichier_nom || '',
+   fiche: c?.fiche ? JSON.parse(JSON.stringify(c.fiche)) : {},
+   texte_source: texteSource
+  };
+ } else {
+  const d = getD().find(x => String(x.id) === String(id));
+  let texte = '';
+  if (typeof api === 'function') {
+   try {
+    const r = await api('texte_document', { id: d?.id ?? id });
+    texte = r?.texte || '';
+   } catch {}
+  }
+  return {
+   titre: d?.titre || item?.titre || 'Document privé',
+   type_document: d?.type_document || 'complement',
+   sous_bloc: d?.sous_bloc || item?.bloc || '',
+   prive: true,
+   fichier_nom: d?.fichier_nom || '',
+   texte
+  };
+ }
+};
+
+const archiverDansCorbeille = async (kind, id) => {
+ const isCours = kind === 'cours';
+ const item = isCours
+  ? getC().find(x => String(x.id) === String(id))
+  : getD().find(x => String(x.id) === String(id));
+ const estPrive = isCours ? Boolean(item?.fiche?.prive) : Boolean(item?.prive);
+ if (!estPrive) return;
+ const payload = await extraireTexteDocPrive(kind, id, item);
+ const liste = lireCorbeille();
+ liste.unshift({
+  uid: 'trash_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+  kind,
+  originalId: id,
+  supprimeLe: new Date().toISOString(),
+  payload
+ });
+ ecrireCorbeille(liste);
+};
+
+if (typeof suppr === 'function') {
+ const supprOrig = suppr;
+ suppr = async (id) => {
+  const c = getC().find(x => String(x.id) === String(id));
+  if (!c?.fiche?.prive) return supprOrig(id);
+  const ok = await modaleTheme('Déplacer cette fiche privée dans la corbeille ? Tu pourras la restaurer.', true);
+  if (!ok) return;
+  try {
+   await archiverDansCorbeille('cours', id);
+   await api('supprimer', { id });
+   await charger();
+   toastTheme('Fiche privée déplacée dans la corbeille.', 'ok');
+   cours();
+  } catch (e) { toastTheme(e.message, 'ko'); }
+ };
+}
+
+if (typeof supprimerDocument === 'function') {
+ const supprDocOrig = supprimerDocument;
+ supprimerDocument = async (id) => {
+  const d = getD().find(x => String(x.id) === String(id));
+  if (!d?.prive) return supprDocOrig(id);
+  const ok = await modaleTheme('Déplacer ce document privé dans la corbeille ? Tu pourras le restaurer.', true);
+  if (!ok) return;
+  try {
+   await archiverDansCorbeille('document', id);
+   await api('supprimer_document', { id });
+   await charger();
+   toastTheme('Document privé déplacé dans la corbeille.', 'ok');
+   cours();
+  } catch (e) { toastTheme(e.message, 'ko'); }
+ };
+}
+
+window.restaurerCorbeille = async (uid) => {
+ const liste = lireCorbeille();
+ const idx = liste.findIndex(x => x.uid === uid);
+ if (idx === -1) return;
+ const entry = liste[idx];
+ const p = entry.payload || {};
+ try {
+  if (entry.kind === 'cours') {
+   const fiche = { ...(p.fiche || {}), prive: true };
+   await api('valider_import', {
+    lot_id: null,
+    type_document: 'cours',
+    titre: p.titre || 'Fiche restaurée',
+    sous_bloc: p.sous_bloc || '',
+    consigne: 'Restauré depuis la corbeille',
+    prive: true,
+    texte: String(p.texte_source || p.fiche?.introduction || p.titre || 'Document restauré').slice(0, 60000),
+    fichier_nom: p.fichier_nom || '',
+    fiche
+   });
+  } else {
+   await api('valider_import', {
+    lot_id: null,
+    type_document: p.type_document || 'complement',
+    titre: p.titre || 'Document restauré',
+    sous_bloc: p.sous_bloc || '',
+    consigne: 'Restauré depuis la corbeille',
+    prive: true,
+    texte: String(p.texte || p.titre || 'Document restauré').slice(0, 60000),
+    fichier_nom: p.fichier_nom || '',
+    fiche: null
+   });
+  }
+  liste.splice(idx, 1);
+  ecrireCorbeille(liste);
+  await charger();
+  toastTheme('Document privé restauré dans ta bibliothèque.', 'ok');
+  rendreModaleCorbeille();
+  if (typeof afficherBibliotheque === 'function') afficherBibliotheque(document.getElementById('rechercheBibli')?.value || '');
+  majBoutonCorbeille();
+ } catch (e) {
+  toastTheme('Restauration impossible : ' + e.message, 'ko');
+ }
+};
+
+window.supprimerDefinitivementCorbeille = async (uid) => {
+ if (!await modaleTheme('Supprimer définitivement cet élément de la corbeille ? Action irréversible.', true)) return;
+ ecrireCorbeille(lireCorbeille().filter(x => x.uid !== uid));
+ toastTheme('Élément supprimé définitivement.', 'ok');
+ rendreModaleCorbeille();
+ majBoutonCorbeille();
+};
+
+window.viderCorbeille = async () => {
+ if (!await modaleTheme('Vider définitivement toute la corbeille ?', true)) return;
+ ecrireCorbeille([]);
+ toastTheme('Corbeille vidée.', 'ok');
+ rendreModaleCorbeille();
+ majBoutonCorbeille();
+};
+
+const rendreModaleCorbeille = () => {
+ const carte = document.getElementById('corbeilleCarte');
+ if (!carte) return;
+ const liste = lireCorbeille();
+ const esc = s => typeof H === 'function' ? H(s) : String(s || '');
+ carte.innerHTML = `
+  <div class="topline">
+   <h2 style="margin:0">🗑️ Corbeille (documents privés)</h2>
+   <button type="button" id="corbFermer">Fermer</button>
+  </div>
+  <p class="small">Les documents privés que tu supprimes sont conservés ici pour que tu puisses les récupérer.</p>
+  ${liste.length ? `
+   <div style="margin:10px 0">
+    ${liste.map(item => {
+     const dateStr = new Date(item.supprimeLe).toLocaleString('fr-FR');
+     const typeLabel = item.kind === 'cours' ? 'Fiche de révision' : 'Document';
+     return `<div class="corbeille-item">
+      <div>
+       <strong>${esc(item.payload?.titre || 'Sans titre')}</strong><br>
+       <small>${typeLabel} · Privé · Supprimé le ${esc(dateStr)}</small>
+      </div>
+      <div class="corbeille-actions">
+       <button type="button" class="p" onclick="restaurerCorbeille('${esc(item.uid)}')">Restaurer</button>
+       <button type="button" class="ko" onclick="supprimerDefinitivementCorbeille('${esc(item.uid)}')">Supprimer définitivement</button>
+      </div>
+     </div>`;
+    }).join('')}
+   </div>
+   <div style="display:flex;justify-content:flex-end;margin-top:12px">
+    <button type="button" class="ko" onclick="viderCorbeille()">Vider la corbeille</button>
+   </div>
+  ` : '<div class="c vide-etat"><p>La corbeille est vide.</p></div>'}
+ `;
+ carte.querySelector('#corbFermer').onclick = () => document.getElementById('corbeilleVoile')?.remove();
+};
+
+window.ouvrirCorbeille = () => {
+ document.getElementById('corbeilleVoile')?.remove();
+ const v = document.createElement('div');
+ v.id = 'corbeilleVoile';
+ v.className = 'corbeille-voile';
+ v.innerHTML = '<div class="corbeille-carte" id="corbeilleCarte" role="dialog" aria-modal="true" aria-label="Corbeille"></div>';
+ document.body.appendChild(v);
+ v.addEventListener('click', e => { if (e.target === v) v.remove(); });
+ rendreModaleCorbeille();
+};
+
+const majBoutonCorbeille = () => {
+ const btn = document.getElementById('btnCorbeille');
+ if (!btn) return;
+ btn.textContent = `🗑️ Corbeille (${lireCorbeille().length})`;
+};
+
+const observerBibli = new MutationObserver(() => {
+ const liste = document.getElementById('listeBibli');
+ if (!liste || document.getElementById('barreCorbeille')) return;
+ const bar = document.createElement('div');
+ bar.id = 'barreCorbeille';
+ bar.className = 'corbeille-bar';
+ bar.innerHTML = `<button type="button" id="btnCorbeille" onclick="ouvrirCorbeille()">🗑️ Corbeille (${lireCorbeille().length})</button>`;
+ liste.before(bar);
+});
+observerBibli.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
+
 </body>
 </html>
