@@ -2273,9 +2273,19 @@ corrigerConfirmez();
 .corbeille-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
 .corbeille-voile{position:fixed;inset:0;z-index:180;display:grid;place-items:center;padding:18px;background:rgba(10,12,24,.68);backdrop-filter:blur(5px)}
 .corbeille-carte{width:min(100%,680px);max-height:86vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow)}
-.corbeille-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.corbeille-carte .topline{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:nowrap}
+.corbeille-carte .topline h2{margin:0;flex:1;min-width:0;line-height:1.25}
+#corbFermer{flex:0 0 auto;white-space:nowrap;padding:8px 14px;border-radius:12px}
+.corbeille-item{display:flex;flex-direction:column;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
 .corbeille-item:last-child{border-bottom:0}
-.corbeille-actions{display:flex;gap:8px;flex-wrap:wrap}
+.corbeille-actions{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+.corbeille-actions button{flex:1 1 auto;min-width:140px;white-space:nowrap;text-align:center}
+.corbeille-footer{display:flex;justify-content:flex-end;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+@media(max-width:480px){
+ .corbeille-actions{flex-direction:column}
+ .corbeille-actions button{width:100%}
+ .corbeille-footer button{width:100%}
+}
 </style>
 
 <script>
@@ -2289,6 +2299,12 @@ const getMoi = () => (typeof moi !== 'undefined' && moi) ? moi : (window.moi || 
 const getC = () => (typeof C !== 'undefined' && Array.isArray(C)) ? C : (window.C || []);
 const getD = () => (typeof D !== 'undefined' && Array.isArray(D)) ? D : (window.D || []);
 const estPrete = () => (typeof prete !== 'undefined' ? prete : Boolean(window.prete));
+const estAdmin = () => {
+ if (typeof admin !== 'undefined' && admin) return true;
+ if (window.admin) return true;
+ const p = String(getMoi().prenom || '').trim().toLowerCase();
+ return p === 'admin' || p === 'hassan';
+};
 
 const cleCorbeille = () => {
  const p = String(getMoi().prenom || 'anon').trim().toLowerCase() || 'anon';
@@ -2384,7 +2400,7 @@ if (typeof inscrire === 'function') {
  };
 }
 
-const extraireTexteDocPrive = async (kind, id, item) => {
+const extraireTexteDoc = async (kind, id, item, priveVal) => {
  if (kind === 'cours') {
   const c = getC().find(x => String(x.id) === String(id));
   let texteSource = c?.fiche?.texte_source || '';
@@ -2395,9 +2411,9 @@ const extraireTexteDocPrive = async (kind, id, item) => {
    } catch {}
   }
   return {
-   titre: c?.titre || item?.titre || 'Fiche privée',
+   titre: c?.titre || item?.titre || 'Fiche supprimée',
    sous_bloc: c?.sous_bloc || item?.bloc || '',
-   prive: true,
+   prive: Boolean(priveVal),
    fichier_nom: c?.fiche?.fichier_nom || '',
    fiche: c?.fiche ? JSON.parse(JSON.stringify(c.fiche)) : {},
    texte_source: texteSource
@@ -2412,10 +2428,10 @@ const extraireTexteDocPrive = async (kind, id, item) => {
    } catch {}
   }
   return {
-   titre: d?.titre || item?.titre || 'Document privé',
+   titre: d?.titre || item?.titre || 'Document supprimé',
    type_document: d?.type_document || 'complement',
    sous_bloc: d?.sous_bloc || item?.bloc || '',
-   prive: true,
+   prive: Boolean(priveVal),
    fichier_nom: d?.fichier_nom || '',
    texte
   };
@@ -2428,8 +2444,8 @@ const archiverDansCorbeille = async (kind, id) => {
   ? getC().find(x => String(x.id) === String(id))
   : getD().find(x => String(x.id) === String(id));
  const estPrive = isCours ? Boolean(item?.fiche?.prive) : Boolean(item?.prive);
- if (!estPrive) return;
- const payload = await extraireTexteDocPrive(kind, id, item);
+ if (!estPrive && !estAdmin()) return false;
+ const payload = await extraireTexteDoc(kind, id, item, estPrive);
  const liste = lireCorbeille();
  liste.unshift({
   uid: 'trash_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
@@ -2439,20 +2455,23 @@ const archiverDansCorbeille = async (kind, id) => {
   payload
  });
  ecrireCorbeille(liste);
+ return true;
 };
 
 if (typeof suppr === 'function') {
  const supprOrig = suppr;
  suppr = async (id) => {
   const c = getC().find(x => String(x.id) === String(id));
-  if (!c?.fiche?.prive) return supprOrig(id);
-  const ok = await modaleTheme('Déplacer cette fiche privée dans la corbeille ? Tu pourras la restaurer.', true);
+  const estPrive = Boolean(c?.fiche?.prive);
+  if (!estPrive && !estAdmin()) return supprOrig(id);
+  const label = estPrive ? 'cette fiche privée' : 'cette fiche publique';
+  const ok = await modaleTheme(`Déplacer ${label} dans la corbeille ? Tu pourras la restaurer.`, true);
   if (!ok) return;
   try {
    await archiverDansCorbeille('cours', id);
    await api('supprimer', { id });
    await charger();
-   toastTheme('Fiche privée déplacée dans la corbeille.', 'ok');
+   toastTheme(`Fiche ${estPrive ? 'privée' : 'publique'} déplacée dans la corbeille.`, 'ok');
    cours();
   } catch (e) { toastTheme(e.message, 'ko'); }
  };
@@ -2462,14 +2481,16 @@ if (typeof supprimerDocument === 'function') {
  const supprDocOrig = supprimerDocument;
  supprimerDocument = async (id) => {
   const d = getD().find(x => String(x.id) === String(id));
-  if (!d?.prive) return supprDocOrig(id);
-  const ok = await modaleTheme('Déplacer ce document privé dans la corbeille ? Tu pourras le restaurer.', true);
+  const estPrive = Boolean(d?.prive);
+  if (!estPrive && !estAdmin()) return supprDocOrig(id);
+  const label = estPrive ? 'ce document privé' : 'ce document public';
+  const ok = await modaleTheme(`Déplacer ${label} dans la corbeille ? Tu pourras le restaurer.`, true);
   if (!ok) return;
   try {
    await archiverDansCorbeille('document', id);
    await api('supprimer_document', { id });
    await charger();
-   toastTheme('Document privé déplacé dans la corbeille.', 'ok');
+   toastTheme(`Document ${estPrive ? 'privé' : 'public'} déplacé dans la corbeille.`, 'ok');
    cours();
   } catch (e) { toastTheme(e.message, 'ko'); }
  };
@@ -2481,16 +2502,17 @@ window.restaurerCorbeille = async (uid) => {
  if (idx === -1) return;
  const entry = liste[idx];
  const p = entry.payload || {};
+ const restaurerPrive = Boolean(p.prive);
  try {
   if (entry.kind === 'cours') {
-   const fiche = { ...(p.fiche || {}), prive: true };
+   const fiche = { ...(p.fiche || {}), prive: restaurerPrive };
    await api('valider_import', {
     lot_id: null,
     type_document: 'cours',
     titre: p.titre || 'Fiche restaurée',
     sous_bloc: p.sous_bloc || '',
     consigne: 'Restauré depuis la corbeille',
-    prive: true,
+    prive: restaurerPrive,
     texte: String(p.texte_source || p.fiche?.introduction || p.titre || 'Document restauré').slice(0, 60000),
     fichier_nom: p.fichier_nom || '',
     fiche
@@ -2502,7 +2524,7 @@ window.restaurerCorbeille = async (uid) => {
     titre: p.titre || 'Document restauré',
     sous_bloc: p.sous_bloc || '',
     consigne: 'Restauré depuis la corbeille',
-    prive: true,
+    prive: restaurerPrive,
     texte: String(p.texte || p.titre || 'Document restauré').slice(0, 60000),
     fichier_nom: p.fichier_nom || '',
     fiche: null
@@ -2511,7 +2533,7 @@ window.restaurerCorbeille = async (uid) => {
   liste.splice(idx, 1);
   ecrireCorbeille(liste);
   await charger();
-  toastTheme('Document privé restauré dans ta bibliothèque.', 'ok');
+  toastTheme(`${restaurerPrive ? 'Document privé' : 'Document public'} restauré dans la bibliothèque.`, 'ok');
   rendreModaleCorbeille();
   if (typeof afficherBibliotheque === 'function') afficherBibliotheque(document.getElementById('rechercheBibli')?.value || '');
   majBoutonCorbeille();
@@ -2541,21 +2563,23 @@ const rendreModaleCorbeille = () => {
  if (!carte) return;
  const liste = lireCorbeille();
  const esc = s => typeof H === 'function' ? H(s) : String(s || '');
+ const isAdm = estAdmin();
  carte.innerHTML = `
   <div class="topline">
-   <h2 style="margin:0">🗑️ Corbeille (documents privés)</h2>
+   <h2>🗑️ Corbeille${isAdm ? '' : ' (documents privés)'}</h2>
    <button type="button" id="corbFermer">Fermer</button>
   </div>
-  <p class="small">Les documents privés que tu supprimes sont conservés ici pour que tu puisses les récupérer.</p>
+  <p class="small">${isAdm ? 'En tant qu’admin, tous les cours et documents (privés ou publics) que tu supprimes sont conservés ici pour pouvoir les restaurer.' : 'Les documents privés que tu supprimes sont conservés ici pour que tu puisses les récupérer.'}</p>
   ${liste.length ? `
    <div style="margin:10px 0">
     ${liste.map(item => {
      const dateStr = new Date(item.supprimeLe).toLocaleString('fr-FR');
      const typeLabel = item.kind === 'cours' ? 'Fiche de révision' : 'Document';
+     const visLabel = item.payload?.prive ? 'Privé' : 'Public';
      return `<div class="corbeille-item">
       <div>
        <strong>${esc(item.payload?.titre || 'Sans titre')}</strong><br>
-       <small>${typeLabel} · Privé · Supprimé le ${esc(dateStr)}</small>
+       <small>${typeLabel} · ${visLabel} · Supprimé le ${esc(dateStr)}</small>
       </div>
       <div class="corbeille-actions">
        <button type="button" class="p" onclick="restaurerCorbeille('${esc(item.uid)}')">Restaurer</button>
@@ -2564,7 +2588,7 @@ const rendreModaleCorbeille = () => {
      </div>`;
     }).join('')}
    </div>
-   <div style="display:flex;justify-content:flex-end;margin-top:12px">
+   <div class="corbeille-footer">
     <button type="button" class="ko" onclick="viderCorbeille()">Vider la corbeille</button>
    </div>
   ` : '<div class="c vide-etat"><p>La corbeille est vide.</p></div>'}
