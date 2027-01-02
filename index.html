@@ -10,45 +10,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script>
-(()=>{
- const CLE_THEME='theme';
- const CLE_THEME_PAR_UTIL='bts_sp3s_theme_user_v1';
- const racine=document.documentElement;
- const lireMap=()=>{try{return JSON.parse(localStorage.getItem(CLE_THEME_PAR_UTIL)||'{}')||{}}catch{return{}}};
- const lireDernier=()=>{
-  const map=lireMap();
-  if(map._dernier==='light'||map._dernier==='dark')return map._dernier;
-  try{
-   const t=localStorage.getItem(CLE_THEME);
-   if(t==='light'||t==='dark')return t;
-  }catch{}
-  return (window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
- };
- const initial=lireDernier();
- racine.dataset.theme=initial;
- window.__BTS_THEME__={
-  get:()=>racine.dataset.theme||initial,
-  set:(t,userKey='')=>{
-   if(t!=='light'&&t!=='dark')return;
-   racine.dataset.theme=t;
-   try{localStorage.setItem(CLE_THEME,t)}catch{}
-   const map=lireMap();
-   map._dernier=t;
-   if(userKey)map[String(userKey).trim().toLowerCase()]=t;
-   try{localStorage.setItem(CLE_THEME_PAR_UTIL,JSON.stringify(map))}catch{}
-  },
-  applyForUser:(userKey)=>{
-   const map=lireMap();
-   const k=String(userKey||'').trim().toLowerCase();
-   const choisi=(k&&map[k])||map._dernier||lireDernier();
-   racine.dataset.theme=choisi;
-   try{localStorage.setItem(CLE_THEME,choisi)}catch{}
-   return choisi;
-  }
- };
-})();
-</script>
 <style>
 :root{
  color-scheme:light;
@@ -258,39 +219,6 @@ const H=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 const teinte=sb=>`--k:var(--${/^[1-4]/.test(sb)?'b'+sb[0]:'bg'})`;
 const calme=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const DUREE_SESSION_MS=60*60*1000;
-const CLE_ACTIVITE='bts_sp3s_derniere_activite_v1';
-const marquerActivite=()=>{
- try{
-  if(moi?.prenom&&moi?.mdp)localStorage.setItem(CLE_ACTIVITE,String(Date.now()));
- }catch{}
-};
-const lireDerniereActivite=()=>{
- try{
-  const v=Number(localStorage.getItem(CLE_ACTIVITE)||'0');
-  return Number.isFinite(v)?v:0;
- }catch{return 0}
-};
-const sessionExpiree=()=>{
- const derniere=lireDerniereActivite();
- if(!derniere)return false;
- return (Date.now()-derniere)>DUREE_SESSION_MS;
-};
-const sauvegarderSession=()=>{
- try{
-  if(moi?.prenom&&moi?.mdp){
-   localStorage.setItem('moi',JSON.stringify(moi));
-   localStorage.setItem(CLE_ACTIVITE,String(Date.now()));
-  }
- }catch{}
-};
-const effacerSession=()=>{
- try{
-  localStorage.removeItem('moi');
-  localStorage.removeItem(CLE_ACTIVITE);
- }catch{}
-};
-
 window.toastTheme=(message,type='info')=>{
  const wrap=$('toastWrap');if(!wrap)return;
  const el=document.createElement('div');
@@ -347,7 +275,7 @@ function enhanceView(){
   e.target.classList.add('is-visible');animer(e.target);revealObserver.unobserve(e.target);
   setTimeout(()=>{e.target.classList.remove('reveal','is-visible');e.target.style.transitionDelay=''},900);
  }),{threshold:0,rootMargin:'0px 0px -30px 0px'});
- cibles.forEach((el,i)=>{el.classList.add('reveal');el.style.transitionDelay=(i%4)*60+'ms';revealObserver.observe(e.target=el)});
+ cibles.forEach((el,i)=>{el.classList.add('reveal');el.style.transitionDelay=(i%4)*60+'ms';revealObserver.observe(el)});
  root.querySelectorAll('.piste').forEach(p=>{if(!p.closest('.reveal'))animer(p.parentElement)});
  updateReadProgress();
 }
@@ -374,12 +302,6 @@ let admin=false,minuteur,micro,texteAnglais='',discussion=[],cacheUsers=[];
 const peutSupprimer=(prive,auteur)=>admin||(Boolean(prive)&&auteur===moi.prenom);
 
 try{const sauvegarde=JSON.parse(localStorage.getItem('moi')||'null');moi=sauvegarde&&typeof sauvegarde==='object'?{prenom:String(sauvegarde.prenom||'').trim().toLowerCase(),mdp:String(sauvegarde.mdp||'')}:{}}catch(e){moi={}}
-if(moi.prenom&&moi.mdp&&sessionExpiree()){
- moi={};
- effacerSession();
-}
-if(moi.prenom){window.__BTS_THEME__?.applyForUser(moi.prenom)}
-
 async function api(action,o={}){
  const r=await fetch('/api/app',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...moi,...o})});
  const d=await r.json().catch(()=>({erreur:'Le serveur ne répond pas'}));
@@ -387,7 +309,6 @@ async function api(action,o={}){
  return d;
 }
 function sync(){
- marquerActivite();
  file=file.then(()=>api('suivi',{data:S})).then(()=>etatCopie('Copie enregistrée'),()=>etatCopie('Pas encore enregistrée en ligne, gardée sur cet appareil'));
  return file;
 }
@@ -398,10 +319,7 @@ async function charger(){
  const d=await api('charger');
  C=d.cours;D=d.bibliotheque||[];L=d.imports||[];admin=!!d.admin;S={...vide(),...d.suivi};
  try{const l=JSON.parse(localStorage.getItem(cleLocale()));if(l&&l.maj>(S.casEnCours?.maj||0)){S.casEnCours=l;sync()}}catch(e){}
- prete=true;
- window.__BTS_THEME__?.applyForUser(moi.prenom);
- sauvegarderSession();
- majNavigation();
+ prete=true;majNavigation();
 }
 function login(msg=''){prete=false;majNavigation();setActive('');authMode='connexion';afficherAuth(msg)}
 function afficherAuth(msg=''){
@@ -429,9 +347,8 @@ async function entrer(){
  const prenom=$('identifiant').value.trim().toLowerCase(),mdp=$('mdp').value;
  if(!prenom||!mdp){$('loginMsg').textContent='Renseigne ton identifiant et ton mot de passe personnel.';return}
  moi={prenom,mdp};
- window.__BTS_THEME__?.applyForUser(prenom);
  const b=document.querySelector('form button[type="submit"]');if(b){b.disabled=true;b.textContent='Connexion…'}
- try{await charger();sauvegarderSession();accueil()}
+ try{await charger();localStorage.setItem('moi',JSON.stringify(moi));accueil()}
  catch(e){moi={};$('loginMsg').textContent=e.message;if(b){b.disabled=false;b.textContent='Se connecter'}}
 }
 async function inscrire(){
@@ -440,13 +357,11 @@ async function inscrire(){
  const b=document.querySelector('form button[type="submit"]');if(b){b.disabled=true;b.textContent='Création en cours…'}
  try{
   await api('inscrire',{prenom,mdp,code});
-  moi={prenom,mdp};
-  window.__BTS_THEME__?.applyForUser(prenom);
-  sauvegarderSession();
+  moi={prenom,mdp};localStorage.setItem('moi',JSON.stringify(moi));
   await charger();accueil();
  }catch(e){$('loginMsg').textContent=e.message;if(b){b.disabled=false;b.textContent='Créer mon espace'}}
 }
-function sortir(){discussion=[];effacerSession();moi={};admin=false;prete=false;S=vide();C=[];majNavigation();login()}
+function sortir(){discussion=[];localStorage.removeItem('moi');moi={};admin=false;prete=false;S=vide();C=[];majNavigation();login()}
 async function changerProfil(){
  const ok=typeof modaleTheme==='function'?await modaleTheme('Te déconnecter pour changer de profil ?',true):confirm('Te déconnecter pour changer de profil ?');
  if(ok)sortir();
@@ -461,33 +376,6 @@ function majNavigation(){
  const k=S.casEnCours;$('casDot').hidden=!(k&&!k.correction);
 }
 setInterval(()=>{if(prete&&!document.hidden){S.min[jour()]=(S.min[jour()]||0)+1;sync()}},60000);
-
-const verifierExpirationSession=()=>{
- if(!prete||!moi?.prenom||!moi?.mdp)return;
- if(sessionExpiree()){
-  toastTheme('Session expirée après 1 heure d’inactivité. Reconnecte-toi.','info');
-  sortir();
- }
-};
-document.addEventListener('visibilitychange',()=>{
- if(document.hidden){
-  if(prete&&moi?.prenom&&moi?.mdp)marquerActivite();
-  if(attente){clearTimeout(attente);attente=null;sync()}
- }else{
-  verifierExpirationSession();
- }
-});
-window.addEventListener('pageshow',()=>verifierExpirationSession());
-window.addEventListener('focus',()=>verifierExpirationSession());
-['pointerdown','keydown'].forEach(evt=>{
- document.addEventListener(evt,()=>{
-  if(prete&&moi?.prenom&&moi?.mdp){
-   if(sessionExpiree())verifierExpirationSession();
-   else marquerActivite();
-  }
- },{passive:true});
-});
-
 const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
 const tous=(cle,f='')=>C.filter(c=>c.sous_bloc.startsWith(f)).flatMap(c=>[].concat(c.fiche[cle]||[]).map((x,i)=>({...x,id:c.id+'-'+i,sb:c.sous_bloc})));
 const bandeau=()=>{
@@ -496,7 +384,6 @@ const bandeau=()=>{
 };
 function accueil(){
  setActive('accueil');if(!prete)return login();
- marquerActivite();
  const q=tous('qcm'),min=S.min[jour()]||0,memorisees=Object.values(S.f).filter(Boolean).length;
  const faibles=Object.keys(SB).map(k=>{const v=q.filter(x=>x.sb===k&&x.id in S.q);return{k,n:v.length,p:Math.round(100*v.filter(x=>S.q[x.id]).length/v.length)}}).filter(x=>x.n).sort((a,b)=>a.p-b.p);
  const circ=276.46,offset=circ*(1-Math.min(60,min)/60);
@@ -798,6 +685,7 @@ function saisie(){
  S.casEnCours.brouillon=$('rep').value;S.casEnCours.maj=Date.now();garderLocal();etatCopie('Enregistrement…');
  clearTimeout(attente);attente=setTimeout(()=>{attente=null;sync()},1000);
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&attente){clearTimeout(attente);attente=null;sync()}});
 function correction(c){
  if(!c)return'';
  return`<div class="c"><h2>Note indicative : ${H(c.note_estimee)}</h2></div>`+
@@ -880,7 +768,7 @@ async function demander(b){
   if($('fil'))assistant();
  }catch(e){toastTheme(e.message,'ko');b.disabled=false;b.textContent='Envoyer'}
 }
-if(moi.prenom&&moi.mdp&&!sessionExpiree())charger().then(accueil,e=>{moi={};effacerSession();login(e.message)});else login();
+if(moi.prenom&&moi.mdp)charger().then(accueil,e=>{moi={};localStorage.removeItem('moi');login(e.message)});else login();
 </script>
 <style>
 .retour{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:30;margin-bottom:12px;font-weight:600}
@@ -1219,20 +1107,11 @@ cours=()=>{
 <script>
 (()=>{
 const racine=document.documentElement;
-let theme=window.__BTS_THEME__?.get()||'light';
+let theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 const libelle=()=>theme==='dark'?'☀️ Clair':'🌙 Sombre';
-window.changerTheme=b=>{
- theme=theme==='dark'?'light':'dark';
- window.__BTS_THEME__?.set(theme,window.moi?.prenom||'');
- racine.dataset.theme=theme;
- if(b)b.textContent=libelle();
- marquerActivite();
-};
-const bouton=()=>{
- theme=window.__BTS_THEME__?.get()||racine.dataset.theme||'light';
- if(!$('m').querySelector('.theme'))$('m').insertAdjacentHTML('afterbegin',`<button type="button" class="theme" onclick="changerTheme(this)">${libelle()}</button>`);
- else $('m').querySelector('.theme').textContent=libelle();
-};
+racine.dataset.theme=theme;
+window.changerTheme=b=>{theme=theme==='dark'?'light':'dark';racine.dataset.theme=theme;localStorage.setItem('theme',theme);b.textContent=libelle()};
+const bouton=()=>{if(!$('m').querySelector('.theme'))$('m').insertAdjacentHTML('afterbegin',`<button type="button" class="theme" onclick="changerTheme(this)">${libelle()}</button>`)};
 const vue5=enhanceView;enhanceView=()=>{vue5();bouton()};
 
 const etapes=()=>{const n=!imports.length?0:imports.some(d=>d.preview&&!d.done)?2:1;document.querySelectorAll('.etapes span').forEach((e,i)=>e.classList.toggle('actif',i===n))};
@@ -1666,7 +1545,7 @@ window.validerMonMdpPerso=async b=>{
  try{
   await file;
   await api('changer_mdp',{nouveau});
-  moi.mdp=nouveau;sauvegarderSession();
+  moi.mdp=nouveau;localStorage.setItem('moi',JSON.stringify(moi));
   toastTheme('Ton mot de passe a été mis à jour.','ok');accueil();
  }catch(e){toastTheme(e.message,'ko');b.disabled=false}
 };
@@ -1679,7 +1558,7 @@ window.validerMdp=async b=>{
  try{
   await file;
   await api(admin?'reinit_mdp':'changer_mdp',{nouveau,cible});
-  if(!admin){moi.mdp=nouveau;sauvegarderSession()}
+  if(!admin){moi.mdp=nouveau;localStorage.setItem('moi',JSON.stringify(moi))}
   toastTheme('Mot de passe enregistré.','ok');accueil();
  }catch(e){toastTheme(e.message,'ko');b.disabled=false}
 };
@@ -1714,7 +1593,7 @@ window.recuperer=async b=>{
  b.disabled=true;
  try{
   const r=await api('recuperer',{prenom,secours:$('oCode').value,nouveau});
-  moi={prenom,mdp:nouveau};sauvegarderSession();
+  moi={prenom,mdp:nouveau};localStorage.setItem('moi',JSON.stringify(moi));
   await charger();montrer(r.secours);
  }catch(e){toastTheme(e.message,'ko');b.disabled=false}
 };
