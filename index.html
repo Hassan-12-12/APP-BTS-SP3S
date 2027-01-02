@@ -2285,22 +2285,46 @@ const CLE_FERMETURE = 'bts_sp3s_ferme_at_v1';
 const CLE_ACTIF = 'bts_sp3s_actif_at_v1';
 const CLE_CORBEILLE_PREFIX = 'bts_sp3s_corbeille_v1_';
 
-const cleCorbeille = () => {
- const p = String(window.moi?.prenom || 'anon').trim().toLowerCase() || 'anon';
+const cleCorbeillePour = (prenom) => {
+ const p = String(prenom || window.moi?.prenom || 'anon').trim().toLowerCase() || 'anon';
  return CLE_CORBEILLE_PREFIX + p;
 };
+const cleCorbeille = () => cleCorbeillePour(window.moi?.prenom);
 
-const lireCorbeille = () => {
+const lireCorbeillePour = (prenom) => {
  try {
-  const raw = localStorage.getItem(cleCorbeille());
+  const raw = localStorage.getItem(cleCorbeillePour(prenom));
   const arr = raw ? JSON.parse(raw) : [];
   return Array.isArray(arr) ? arr : [];
  } catch { return []; }
 };
+const lireCorbeille = () => lireCorbeillePour(window.moi?.prenom);
 
-const ecrireCorbeille = (liste) => {
- try { localStorage.setItem(cleCorbeille(), JSON.stringify(liste.slice(0, 100))); } catch {}
+const ecrireCorbeillePour = (prenom, liste) => {
+ try { localStorage.setItem(cleCorbeillePour(prenom), JSON.stringify(liste.slice(0, 100))); } catch {}
 };
+const ecrireCorbeille = (liste) => ecrireCorbeillePour(window.moi?.prenom, liste);
+
+const listerCorbeillesDisponibles = () => {
+ const moiP = String(window.moi?.prenom || 'anon').trim().toLowerCase() || 'anon';
+ const set = new Set([moiP]);
+ try {
+  for (let i = 0; i < localStorage.length; i++) {
+   const k = localStorage.key(i) || '';
+   if (k.startsWith(CLE_CORBEILLE_PREFIX)) {
+    const p = k.slice(CLE_CORBEILLE_PREFIX.length).trim().toLowerCase();
+    if (p) set.add(p);
+   }
+  }
+ } catch {}
+ (window.cacheUsers || []).forEach(u => {
+  const p = String(u?.prenom || '').trim().toLowerCase();
+  if (p) set.add(p);
+ });
+ return [...set].sort();
+};
+
+let corbeilleCibleUser = null;
 
 const marquerActivite = () => {
  if (!window.moi?.prenom || !window.moi?.mdp) return;
@@ -2430,16 +2454,18 @@ const archiverDansCorbeille = async (kind, id) => {
   : (window.D || []).find(x => String(x.id) === String(id));
  const estPrive = isCours ? Boolean(item?.fiche?.prive) : Boolean(item?.prive);
  if (!estPrive) return;
+ const proprietaire = (isCours ? item?.fiche?.auteur : item?.auteur) || window.moi?.prenom || 'anon';
  const payload = await extraireTexteDocPrive(kind, id, item);
- const liste = lireCorbeille();
+ const liste = lireCorbeillePour(proprietaire);
  liste.unshift({
   uid: 'trash_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
   kind,
   originalId: id,
+  auteur: proprietaire,
   supprimeLe: new Date().toISOString(),
   payload
  });
- ecrireCorbeille(liste);
+ ecrireCorbeillePour(proprietaire, liste);
 };
 
 const supprOrig = window.suppr;
@@ -2476,8 +2502,9 @@ if (typeof supprDocOrig === 'function') {
  };
 }
 
-window.restaurerCorbeille = async (uid) => {
- const liste = lireCorbeille();
+window.restaurerCorbeille = async (uid, cibleUser = null) => {
+ const proprietaire = cibleUser || corbeilleCibleUser || window.moi?.prenom || 'anon';
+ const liste = lireCorbeillePour(proprietaire);
  const idx = liste.findIndex(x => x.uid === uid);
  if (idx === -1) return;
  const entry = liste[idx];
@@ -2510,7 +2537,7 @@ window.restaurerCorbeille = async (uid) => {
    });
   }
   liste.splice(idx, 1);
-  ecrireCorbeille(liste);
+  ecrireCorbeillePour(proprietaire, liste);
   await charger();
   toastTheme('Document privé restauré dans ta bibliothèque.', 'ok');
   rendreModaleCorbeille();
@@ -2521,18 +2548,20 @@ window.restaurerCorbeille = async (uid) => {
  }
 };
 
-window.supprimerDefinitivementCorbeille = async (uid) => {
+window.supprimerDefinitivementCorbeille = async (uid, cibleUser = null) => {
  if (!await modaleTheme('Supprimer définitivement cet élément de la corbeille ? Action irréversible.', true)) return;
- const liste = lireCorbeille().filter(x => x.uid !== uid);
- ecrireCorbeille(liste);
+ const proprietaire = cibleUser || corbeilleCibleUser || window.moi?.prenom || 'anon';
+ const liste = lireCorbeillePour(proprietaire).filter(x => x.uid !== uid);
+ ecrireCorbeillePour(proprietaire, liste);
  toastTheme('Élément supprimé définitivement.', 'ok');
  rendreModaleCorbeille();
  majBoutonCorbeille();
 };
 
-window.viderCorbeille = async () => {
- if (!await modaleTheme('Vider définitivement toute la corbeille ?', true)) return;
- ecrireCorbeille([]);
+window.viderCorbeille = async (cibleUser = null) => {
+ if (!await modaleTheme('Vider définitivement cette corbeille ?', true)) return;
+ const proprietaire = cibleUser || corbeilleCibleUser || window.moi?.prenom || 'anon';
+ ecrireCorbeillePour(proprietaire, []);
  toastTheme('Corbeille vidée.', 'ok');
  rendreModaleCorbeille();
  majBoutonCorbeille();
@@ -2541,14 +2570,30 @@ window.viderCorbeille = async () => {
 const rendreModaleCorbeille = () => {
  const carte = document.getElementById('corbeilleCarte');
  if (!carte) return;
- const liste = lireCorbeille();
+ const moiP = String(window.moi?.prenom || 'anon').trim().toLowerCase() || 'anon';
+ const estAdmin = Boolean(window.admin);
+ const users = estAdmin ? listerCorbeillesDisponibles() : [moiP];
+ const actifUser = estAdmin ? (corbeilleCibleUser || moiP) : moiP;
+ corbeilleCibleUser = actifUser;
+ const liste = lireCorbeillePour(actifUser);
  const esc = s => typeof H === 'function' ? H(s) : String(s || '');
  carte.innerHTML = `
   <div class="topline">
    <h2 style="margin:0">🗑️ Corbeille (documents privés)</h2>
    <button type="button" id="corbFermer">Fermer</button>
   </div>
-  <p class="small">Les documents privés que tu supprimes sont conservés ici pour que tu puisses les récupérer.</p>
+  <p class="small">Les documents privés supprimés sur cet appareil sont conservés par compte. ${estAdmin ? 'En tant qu’admin, tu peux inspecter la corbeille de chaque compte.' : ''}</p>
+  ${estAdmin ? `
+   <div style="margin:10px 0">
+    <label for="corbSelectUser"><strong>Compte de la corbeille</strong></label>
+    <select id="corbSelectUser" onchange="corbeilleCibleUser=this.value;rendreModaleCorbeille()">
+     ${users.map(u => {
+      const nb = lireCorbeillePour(u).length;
+      return `<option value="${esc(u)}" ${u===actifUser?'selected':''}>${esc(u)} (${nb})</option>`;
+     }).join('')}
+    </select>
+   </div>
+  ` : ''}
   ${liste.length ? `
    <div style="margin:10px 0">
     ${liste.map(item => {
@@ -2557,24 +2602,32 @@ const rendreModaleCorbeille = () => {
      return `<div class="corbeille-item">
       <div>
        <strong>${esc(item.payload?.titre || 'Sans titre')}</strong><br>
-       <small>${typeLabel} · Privé · Supprimé le ${esc(dateStr)}</small>
+       <small>${typeLabel} · Privé (${esc(actifUser)}) · Supprimé le ${esc(dateStr)}</small>
       </div>
       <div class="corbeille-actions">
-       <button type="button" class="p" onclick="restaurerCorbeille('${esc(item.uid)}')">Restaurer</button>
-       <button type="button" class="ko" onclick="supprimerDefinitivementCorbeille('${esc(item.uid)}')">Supprimer définitivement</button>
+       <button type="button" class="p" onclick="restaurerCorbeille('${esc(item.uid)}','${esc(actifUser)}')">Restaurer</button>
+       <button type="button" class="ko" onclick="supprimerDefinitivementCorbeille('${esc(item.uid)}','${esc(actifUser)}')">Supprimer définitivement</button>
       </div>
      </div>`;
     }).join('')}
    </div>
    <div style="display:flex;justify-content:flex-end;margin-top:12px">
-    <button type="button" class="ko" onclick="viderCorbeille()">Vider la corbeille</button>
+    <button type="button" class="ko" onclick="viderCorbeille('${esc(actifUser)}')">Vider la corbeille</button>
    </div>
-  ` : '<div class="c vide-etat"><p>La corbeille est vide.</p></div>'}
+  ` : `<div class="c vide-etat"><p>La corbeille de <strong>${esc(actifUser)}</strong> est vide.</p></div>`}
  `;
  carte.querySelector('#corbFermer').onclick = () => document.getElementById('corbeilleVoile')?.remove();
 };
 
-window.ouvrirCorbeille = () => {
+window.ouvrirCorbeille = async (cibleUser = null) => {
+ const moiP = String(window.moi?.prenom || 'anon').trim().toLowerCase() || 'anon';
+ corbeilleCibleUser = cibleUser || moiP;
+ if (window.admin && (!window.cacheUsers || !window.cacheUsers.length) && typeof api === 'function') {
+  try {
+   const d = await api('lister_utilisateurs');
+   window.cacheUsers = d.utilisateurs || [];
+  } catch {}
+ }
  document.getElementById('corbeilleVoile')?.remove();
  const v = document.createElement('div');
  v.id = 'corbeilleVoile';
@@ -2585,23 +2638,36 @@ window.ouvrirCorbeille = () => {
  rendreModaleCorbeille();
 };
 
+const totalCorbeillesAdmin = () => {
+ if (!window.admin) return lireCorbeille().length;
+ return listerCorbeillesDisponibles().reduce((acc, u) => acc + lireCorbeillePour(u).length, 0);
+};
+
 const majBoutonCorbeille = () => {
  const btn = document.getElementById('btnCorbeille');
  if (!btn) return;
- const nb = lireCorbeille().length;
+ const nb = window.admin ? totalCorbeillesAdmin() : lireCorbeille().length;
  btn.textContent = `🗑️ Corbeille (${nb})`;
 };
 
-const observerBibli = new MutationObserver(() => {
+const placerBarreCorbeille = () => {
  const liste = document.getElementById('listeBibli');
- if (!liste || document.getElementById('barreCorbeille')) return;
- const bar = document.createElement('div');
- bar.id = 'barreCorbeille';
- bar.className = 'corbeille-bar';
- bar.innerHTML = `<button type="button" id="btnCorbeille" onclick="ouvrirCorbeille()">🗑️ Corbeille (${lireCorbeille().length})</button>`;
- liste.before(bar);
+ if (!liste) return;
+ if (!document.getElementById('barreCorbeille')) {
+  const bar = document.createElement('div');
+  bar.id = 'barreCorbeille';
+  bar.className = 'corbeille-bar';
+  bar.innerHTML = `<button type="button" id="btnCorbeille" onclick="ouvrirCorbeille()">🗑️ Corbeille (0)</button>`;
+  liste.before(bar);
+ }
+ majBoutonCorbeille();
+};
+
+const observerBibli = new MutationObserver(() => {
+ placerBarreCorbeille();
 });
 observerBibli.observe(document.body, { childList: true, subtree: true });
+placerBarreCorbeille();
 })();
 </script>
 
